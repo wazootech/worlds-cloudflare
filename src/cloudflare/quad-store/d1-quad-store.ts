@@ -3,6 +3,9 @@ import type {
   ExportRequest,
   ExportResponse,
   ImportRequest,
+  ProvenanceQueryHandler,
+  ProvenanceQueryRequest,
+  ProvenanceQueryResponse,
   QuadStoreInterface,
 } from "@worlds/sdk/quad-store";
 import {
@@ -13,6 +16,7 @@ import {
 import { commitD1Patch } from "@/cloudflare/commit/commit-d1-patch.ts";
 import type { D1ClientBaseOptions } from "@/cloudflare/d1-client-base-options.ts";
 import type { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
+import { queryD1Provenance } from "@/cloudflare/provenance/query-d1-provenance.ts";
 import type { D1RdfjsStore } from "@/cloudflare/rdfjs-store/mod.ts";
 import type {
   D1SearchIndexProjector,
@@ -46,7 +50,7 @@ export interface D1QuadStoreOptions extends D1ClientBaseOptions {
  * D1QuadStore implements the QuadStoreInterface for D1 backed durable persistence.
  * It encapsulates transaction routing, commits, and indexing synchronization.
  */
-export class D1QuadStore implements QuadStoreInterface {
+export class D1QuadStore implements QuadStoreInterface, ProvenanceQueryHandler {
   public constructor(private readonly options: D1QuadStoreOptions) {}
 
   /**
@@ -70,6 +74,19 @@ export class D1QuadStore implements QuadStoreInterface {
       this.options.store as unknown as rdfjs.Store,
       request,
     );
+  }
+
+  /**
+   * provenanceQuery returns the records and correction history of the quads
+   * matching the pattern. It rejects when the world has not opted in.
+   */
+  public async provenanceQuery(
+    request: ProvenanceQueryRequest,
+  ): Promise<ProvenanceQueryResponse> {
+    if (!this.options.provenance?.enabled) {
+      throw new Error("Provenance is not configured.");
+    }
+    return await queryD1Provenance(request, this.options);
   }
 
   /**

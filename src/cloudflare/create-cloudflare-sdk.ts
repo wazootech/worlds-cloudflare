@@ -70,6 +70,7 @@ export async function createCloudflareWorldsSdk(
   });
   const schema = new D1SchemaBuilder(vectorDimensions, {
     worldId: options.worldId,
+    provenance: options.provenance?.enabled === true,
   });
   const searchQuery = new D1SearchQueryBuilder(vectorDimensions, {
     worldId: options.worldId,
