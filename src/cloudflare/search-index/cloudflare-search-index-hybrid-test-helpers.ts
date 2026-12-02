@@ -1,6 +1,6 @@
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { FakeEmbeddingService } from "@worlds/sdk/search-index/embedding-service";
+import { FakeEmbeddingService } from "@wazootech/worlds-sdk/search-index/embedding-service";
 import { CloudflareSearchIndex } from "./mod.ts";
 import { D1SearchIndexProjector } from "./d1-search-index-projector.ts";
 import { D1SearchQueryBuilder } from "./d1-search-query-builder.ts";

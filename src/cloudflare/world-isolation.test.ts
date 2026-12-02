@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DataFactory } from "@wazoo/sparql-engine";
+import { DataFactory } from "@wazootech/sparql-engine";
 import { createCloudflareWorldsSdk } from "./create-cloudflare-sdk.ts";
 import { createTestD1 } from "./d1-test-substrate.ts";
 import { D1SchemaBuilder } from "./schema/d1-schema-builder.ts";

@@ -1,6 +1,9 @@
 import type * as rdfjs from "@rdfjs/types";
-import { DataFactory } from "@wazoo/sparql-engine";
-import type { Patch, TransactionContext } from "@worlds/sdk/quad-store";
+import { DataFactory } from "@wazootech/sparql-engine";
+import type {
+  Patch,
+  TransactionContext,
+} from "@wazootech/worlds-sdk/quad-store";
 import type { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
 import { DEFAULT_D1_MATCH_PAGE_SIZE } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 import {

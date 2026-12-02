@@ -6,15 +6,13 @@ Family-wide rules live in the
 [wazootech workspace constitution](https://github.com/wazootech/workspace/blob/main/AGENTS.md#code-health-standards);
 this repo's specifics:
 
-- Before pushing, run `bun run ci` (format check, lint, type check, manifest
-  check, tests). The toolchain is Bun: `bun fmt --no-script`, Oxlint
+- Before pushing, run `bun run ci` (format check, lint, type check, tests). The
+  toolchain is Bun: `bun fmt --no-script`, Oxlint
   (`oxlint --deny-warnings`, `.oxlintrc.json`), `bun check --no-script`
   (`tsc`), `bun test`. Code and tests are Node-compatible (`node:test`,
   `node:assert/strict`, `node:*` APIs); the suite also passed on Deno before the
   cutover (#104), but nothing in CI runs it there now.
-- Install with `bun install --frozen-lockfile --ignore-scripts`. `jsr.json` is
-  the published manifest and `package.json` mirrors it for Bun;
-  `bun run check:manifests` fails on drift.
+- Install with `bun install --frozen-lockfile --ignore-scripts`.
 - Type checking is strict; do not weaken it.
 - The single `typescript/no-explicit-any` override for
   `src/cloudflare/rdfjs-store/d1-quad-stream.ts` in `.oxlintrc.json` covers a
@@ -34,3 +32,23 @@ this repo's specifics:
   `d1-rdfjs-store.ts`). The TODO/FIXME-without-issue check stays warn-only.
 - `.github/CODEOWNERS` and `renovate.json` are present; Renovate only acts where
   the org has the Renovate GitHub App installed.
+
+## Publishing
+
+The published package is `dist/`, which `bun run build` makes. Nothing is bundled
+into it: `deps` in `tsdown.config.ts` fails the build if that changes.
+`dependencies` holds what the built files import, plus `@langchain/core`, which
+`@langchain/textsplitters` needs but doesn't install itself.
+
+Public exports live in `exports` in `package.json`, with a matching `entry` in
+`tsdown.config.ts`. `scripts/package-exports.json` lists every exported name:
+update it when you add or remove one on purpose.
+
+After a change to exports, dependencies or the build, run
+`bun run build && bun run check:package`. It installs the packed package in an
+empty project, runs `scripts/package-scenario.mjs` on Node.js, Bun and Deno and
+in a Worker (miniflare, with a Durable Object and D1), and fails if the Worker
+holds two copies of one of our packages. Keep it local: no Cloudflare account.
+
+Merging a new `version` to `main` publishes it to npm (see
+[Releases](README.md#releases)). Never run `npm publish` by hand.

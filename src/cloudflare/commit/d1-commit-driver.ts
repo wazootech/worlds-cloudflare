@@ -1,6 +1,6 @@
 import type * as rdfjs from "@rdfjs/types";
-import { filterQuads, type QuadFilter } from "@worlds/sdk/quad-store";
-import type { SqlCommitDriver } from "@worlds/sqlite/sql-core";
+import { filterQuads, type QuadFilter } from "@wazootech/worlds-sdk/quad-store";
+import type { SqlCommitDriver } from "@wazootech/worlds-sqlite/sql-core";
 import type {
   D1ConnectionDriver,
   D1Statement,

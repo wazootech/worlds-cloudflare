@@ -1,4 +1,4 @@
-import type { SqlProjectionOptions } from "@worlds/sqlite/sql-core";
+import type { SqlProjectionOptions } from "@wazootech/worlds-sqlite/sql-core";
 import { D1VectorSync } from "./d1-vector-sync.ts";
 import {
   type ProjectSearchChunksOptions,

@@ -1,6 +1,6 @@
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { WorldsSdk } from "@worlds/sdk";
-import type { WorldsSdkInterface } from "@worlds/sdk";
+import { WorldsSdk } from "@wazootech/worlds-sdk";
+import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
 import {
   CloudflareSearchIndex,
   D1SearchIndexProjector,

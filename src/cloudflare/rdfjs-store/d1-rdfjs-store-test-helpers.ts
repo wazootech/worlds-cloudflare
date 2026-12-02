@@ -1,4 +1,4 @@
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { D1RdfjsStore } from "./mod.ts";
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";
 

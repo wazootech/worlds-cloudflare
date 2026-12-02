@@ -1,4 +1,4 @@
-import type { SqlStatement } from "@worlds/sqlite/sql-core";
+import type { SqlStatement } from "@wazootech/worlds-sqlite/sql-core";
 
 /** RRF constant shared with the generic keyword plan (1 / (60 + rank)). */
 const RRF_K = 60;

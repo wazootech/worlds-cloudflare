@@ -3,8 +3,11 @@ import type {
   Patch,
   QuadFilter,
   TransactionContext,
-} from "@worlds/sdk/quad-store";
-import { isReplaceImportCommit, preparePatch } from "@worlds/sdk/quad-store";
+} from "@wazootech/worlds-sdk/quad-store";
+import {
+  isReplaceImportCommit,
+  preparePatch,
+} from "@wazootech/worlds-sdk/quad-store";
 import type { D1Statement } from "@/cloudflare/d1/d1-connection-driver.ts";
 import {
   buildDeleteWriteRecords,

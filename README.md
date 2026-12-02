@@ -1,26 +1,27 @@
-# @worlds/cloudflare
+# @wazootech/worlds-cloudflare
 
 Durable backend for the Worlds client
-([`@worlds/sdk`](https://jsr.io/@worlds/sdk)) targeting Cloudflare-native
+([`@wazootech/worlds-sdk`](https://www.npmjs.com/package/@wazootech/worlds-sdk)) targeting Cloudflare-native
 deployments: **D1** first, with optional **Vectorize** (semantic search) and
 **Workers AI** (embeddings) integrations.
 
 Part of the Worlds durable-backend family alongside
-[`@worlds/libsql`](https://github.com/wazootech/worlds-libsql) and
-[`@worlds/postgres`](https://github.com/wazootech/worlds-postgres). The
+[`@wazootech/worlds-libsql`](https://github.com/wazootech/worlds-libsql) and
+[`@wazootech/worlds-postgres`](https://github.com/wazootech/worlds-postgres). The
 provider-strategy vocabulary is backend-internal (per the de-escalated seam
 decision,
 [worlds-sdk-ts#170](https://github.com/wazootech/worlds-sdk-ts/issues/170));
-cross-backend interchangeability lives at the `@worlds/sdk` `WorldsSdk` seam.
+cross-backend interchangeability lives at the `@wazootech/worlds-sdk` `WorldsSdk` seam.
 
 ## Status
 
 Active development. The D1 quad store layer ([`D1RdfjsStore`](#exports) +
 `D1SchemaBuilder` + miniflare substrate), the keyword search index
 (`CloudflareSearchIndex`, FTS5), the SDK factory (`createCloudflareWorldsSdk`),
-and the shared parity suite (against `@worlds/sdk/memory`'s
-`createMemoryWorldsSdk`) are implemented and tested. Vectorize (semantic search)
-and Workers AI (embeddings) integrations remain planned. The phased plan is
+and the shared parity suite (against `@wazootech/worlds-sdk/memory`'s
+`createMemoryWorldsSdk`) are implemented and tested. So is semantic search with
+Vectorize: pass `vectorize` and an `embeddingService`. An embedding service for
+Workers AI remains planned. The phased plan is
 tracked in
 [worlds-cloudflare#7](https://github.com/wazootech/worlds-cloudflare/issues/7).
 
@@ -47,7 +48,7 @@ fail while the embedding service is down; there is no keyword-only fallback and
 no stale marker.
 
 **Commit path.** Commits run through the shared `commitSqlPatch` and reindex
-through `rebuildSqlSearchIndex` from `@worlds/sqlite/sql-core`; this package
+through `rebuildSqlSearchIndex` from `@wazootech/worlds-sqlite/sql-core`; this package
 only supplies a D1 driver and dialect (`src/cloudflare/commit/`). Differences
 from the shared behavior, each forced by the platform or kept for hosted
 consumers:
@@ -162,7 +163,7 @@ consumers:
   when embedding fails; `deferred` leaves quads without chunk rows.
 
 This package consumes the shared, driver-free SQL plan layer from
-[`@worlds/sqlite/sql-core`](https://jsr.io/@worlds/sqlite) — the FTS5
+[`@wazootech/worlds-sqlite/sql-core`](https://www.npmjs.com/package/@wazootech/worlds-sqlite) — the FTS5
 sanitizer/stopwords, `buildChunkFtsValue`, `buildSearchResultId`, the
 `chunks_fts` DDL/triggers emitters, filter-clause helpers, and the keyword
 branch plan. The D1-specific pieces stay local: the `chunks` table's `F32_BLOB`
@@ -173,14 +174,13 @@ empty-query fallback statement.
 
 The D1 store creates its canonical schema on an empty database and verifies an
 existing canonical schema before serving traffic. It does not migrate older
-UID-era tables or preserve their rows. Reset each target D1 from its canonical
-schema before deploying this breaking release; startup rejects an incompatible
-schema instead of changing it in place.
+UID-era tables or preserve their rows. Reset only a D1 that still has those tables;
+startup rejects an incompatible schema instead of changing it in place.
 
 ## Inference (opt-in, experimental)
 
 A world can opt in to OWL 2 RL materialization with
-[`@wazoo/reasoner`](https://jsr.io/@wazoo/reasoner). It is off by default; a
+[`@wazootech/reasoner`](https://www.npmjs.com/package/@wazootech/reasoner). It is off by default; a
 world that does not set `inference` behaves exactly as before.
 
 ```ts
@@ -266,79 +266,95 @@ const { results } = await sdk.provenance({ subject });
 
 ## Install
 
-### Package managers
-
 ```sh
-# Deno (first-class JSR support)
-deno add jsr:@worlds/cloudflare
-
-# Bun / npm / pnpm / Yarn (via JSR npm compatibility layer)
-npx jsr add @worlds/cloudflare
+npm install @wazootech/worlds-cloudflare
 ```
 
-### CDN (browser / no build step)
+Use it in a Worker that has a [D1](https://developers.cloudflare.com/d1/) database
+bound as `DB` and the `nodejs_compat` flag, because the SDK uses `node:events`:
 
-[esm.sh](https://esm.sh) serves JSR packages as ES modules — no install, no
-bundler needed.
-
-```js
-import { createCloudflareWorldsSdk } from "https://esm.sh/jsr/@worlds/cloudflare@0.8.0";
+```jsonc
+// wrangler.jsonc
+{
+  "name": "my-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "my-worlds", "database_id": "<id>" },
+  ],
+}
 ```
 
-With an import map:
+```ts
+// src/index.ts
+import { createCloudflareWorldsSdk } from "@wazootech/worlds-cloudflare";
 
-```html
-<script type="importmap">
-  {
-    "imports": {
-      "@worlds/cloudflare": "https://esm.sh/jsr/@worlds/cloudflare@0.8.0"
-    }
-  }
-</script>
-<script type="module">
-  import { createCloudflareWorldsSdk } from "@worlds/cloudflare";
-</script>
+export default {
+  async fetch(_request: Request, env: { DB: D1Database }): Promise<Response> {
+    const sdk = await createCloudflareWorldsSdk({
+      database: env.DB,
+      worldId: "world-1",
+    });
+    await sdk.import({
+      source: {
+        kind: "serialized",
+        contentType: "text/turtle",
+        data: `<http://example.com/alice> <http://example.com/bio> "Explores caves" .`,
+      },
+    });
+    return Response.json(await sdk.search({ query: "caves" }));
+  },
+};
 ```
 
-Pin to an exact build for deterministic caching:
+It also works in a Durable Object. The package imports nothing that only Workers
+have, so it loads on Node.js 22.13 or newer, Bun and Deno too, for tests with a D1
+database from [miniflare](https://developers.cloudflare.com/workers/testing/miniflare/).
 
-```js
-import { createCloudflareWorldsSdk } from "https://esm.sh/jsr/@worlds/cloudflare@0.8.0?pin=v1724100000";
-```
+Versions up to 0.15.5 were published on JSR as `@worlds/cloudflare`. Only the name,
+the registry and the license changed: every import path and export is the same, and
+so is the database. Move every Wazoo package in an app at once, because an app that
+mixes old and new names loads two copies of the SPARQL engine, and two copies can
+merge unrelated blank nodes in stored data.
 
 ## Exports
 
 | Export           | Role                                                                      |
 | ---------------- | ------------------------------------------------------------------------- |
 | `.`              | Root barrel: `createCloudflareWorldsSdk`, `D1RdfjsStore`, `D1QuadStore`   |
-| `./quad-store`   | `D1QuadStore` (import/export/transaction over D1), `D1SearchQueryBuilder` |
-| `./search-index` | `CloudflareSearchIndex` (FTS5 keyword search), `D1SearchIndexProjector`   |
+| `./quad-store`   | `D1QuadStore` (import/export/transaction over D1)                         |
+| `./search-index` | `CloudflareSearchIndex`, `D1SearchIndexProjector`, `D1SearchQueryBuilder` |
 | `./rdfjs-store`  | `D1RdfjsStore` (RDF/JS Store over D1), `D1QuadStream`                     |
 | `./schema`       | `D1SchemaBuilder` (idempotent D1 DDL: quads, chunks, FTS5 + triggers)     |
-| `./vectorize`    | `CloudflareVectorSearchIndex`, RRF utilities (planned)                    |
-| `./workers-ai`   | `WorkersAiEmbeddingService` (planned)                                     |
 
-## Setup
+## Development
 
-```sh
-npx jsr add @worlds/cloudflare
-```
+`bun install` sets up, `bun run ci` runs every check on the source, and
+`bun run build && bun run check:package` builds the npm package, installs it in an
+empty project, and uses it on Node.js, Bun and Deno, which must all be on your
+PATH, and in a Worker. Everything runs on your machine, without a Cloudflare
+account. CI runs both on Linux, and the package check on Windows too.
 
 ## Releases
 
 Every push to `main` runs the [Publish workflow](.github/workflows/publish.yml),
-which publishes only when `jsr.json`'s `version` is not yet on JSR:
+which publishes only when `package.json`'s `version` is not yet on npm:
 
 - **Release PR** (bumps `version`): merging it publishes the new version of
-  `@worlds/cloudflare`.
+  `@wazootech/worlds-cloudflare`.
 - **Routine PR** (no bump): the Publish job skips green with a notice. That is
   expected, not a failure.
 
-To release, bump `version` in `jsr.json` (minor for additive public API, patch
-for fixes) in the PR that should ship. The workflow publishes with
-`bunx jsr publish` (the `jsr` CLI pinned in `package.json`), so a release needs
-no Deno install.
+To release, bump `version` in `package.json` (a patch, unless the change breaks
+callers) in the PR that should ship. A version with a suffix, such as
+`0.16.0-rc.0`, goes to the `next` tag instead of `latest`.
+
+npm accepts the publish because this repository's `publish.yml` is the package's
+trusted publisher, so there is no npm token to store or rotate. After publishing,
+a second job installs the new version from npm and checks it. If only that job
+fails, re-run it on its own.
 
 ## License
 
-TBD — match sibling Worlds packages.
+[MIT](LICENSE). Versions up to 0.15.5, on JSR, are WTFPL.

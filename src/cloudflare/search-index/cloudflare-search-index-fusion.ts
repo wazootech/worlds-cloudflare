@@ -2,7 +2,7 @@ import {
   normalizeRrfScore,
   type SearchMode,
   type SearchResult,
-} from "@worlds/sdk/search-index";
+} from "@wazootech/worlds-sdk/search-index";
 import type { VectorSearchHit } from "./vector-search/mod.ts";
 
 interface RankedCandidate {

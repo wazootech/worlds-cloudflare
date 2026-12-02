@@ -5,8 +5,8 @@ import type {
   ProvenanceRecordInput,
   ProvenanceRecordType,
   ProvenanceStore,
-} from "@worlds/sdk/quad-store";
-import { InMemoryProvenanceStore } from "@worlds/sdk/quad-store";
+} from "@wazootech/worlds-sdk/quad-store";
+import { InMemoryProvenanceStore } from "@wazootech/worlds-sdk/quad-store";
 import type { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
 import {
   buildInsertProvenance,

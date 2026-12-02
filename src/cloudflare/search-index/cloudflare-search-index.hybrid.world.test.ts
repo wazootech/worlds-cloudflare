@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import { FakeEmbeddingService } from "@worlds/sdk/search-index/embedding-service";
-import { buildSearchResultId } from "@worlds/sqlite/sql-core";
+import { FakeEmbeddingService } from "@wazootech/worlds-sdk/search-index/embedding-service";
+import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import { CloudflareSearchIndex } from "./mod.ts";
 import { D1SearchIndexProjector } from "./d1-search-index-projector.ts";
 import { D1SearchQueryBuilder } from "./d1-search-query-builder.ts";

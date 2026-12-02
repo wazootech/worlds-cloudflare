@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type * as rdfjs from "@rdfjs/types";
-import { collectQuadsFromStream } from "@worlds/sdk/quad-store";
+import { collectQuadsFromStream } from "@wazootech/worlds-sdk/quad-store";
 import {
   blankNode,
   createTestD1Store,

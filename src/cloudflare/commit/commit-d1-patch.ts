@@ -1,7 +1,10 @@
-import type { Patch, TransactionContext } from "@worlds/sdk/quad-store";
-import { isReplaceImportCommit } from "@worlds/sdk/quad-store";
-import { planSearchIndexing } from "@worlds/sdk/search-index";
-import { commitSqlPatch } from "@worlds/sqlite/sql-core";
+import type {
+  Patch,
+  TransactionContext,
+} from "@wazootech/worlds-sdk/quad-store";
+import { isReplaceImportCommit } from "@wazootech/worlds-sdk/quad-store";
+import { planSearchIndexing } from "@wazootech/worlds-sdk/search-index";
+import { commitSqlPatch } from "@wazootech/worlds-sqlite/sql-core";
 import { effectiveLookupChunkSize } from "@/cloudflare/d1/d1-batch-executor.ts";
 import { DEFAULT_D1_MATCH_PAGE_SIZE } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 import type { D1QuadStoreOptions } from "@/cloudflare/quad-store/d1-quad-store.ts";

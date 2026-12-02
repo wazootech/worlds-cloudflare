@@ -11,5 +11,5 @@
     "types": ["node"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "scripts", "test"]
+  "include": ["src", "scripts", "test", "tsdown.config.ts"]
 }

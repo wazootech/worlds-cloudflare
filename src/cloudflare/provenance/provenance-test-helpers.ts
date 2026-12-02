@@ -1,6 +1,6 @@
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import type { Quad } from "@rdfjs/types";
-import type { ImportRequest } from "@worlds/sdk/quad-store";
+import type { ImportRequest } from "@wazootech/worlds-sdk/quad-store";
 import type { CloudflareWorldsSdkOptions } from "@/cloudflare/create-cloudflare-sdk.ts";
 import { createCloudflareWorldsSdk } from "@/cloudflare/create-cloudflare-sdk.ts";
 import type { D1DatabaseLike } from "@/cloudflare/d1/d1-connection-driver.ts";

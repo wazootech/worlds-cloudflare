@@ -1,7 +1,7 @@
 import type * as rdfjs from "@rdfjs/types";
-import { hashQuads } from "@worlds/sdk/quad-store";
-import type { EmbeddedChunk } from "@worlds/sdk/search-index/quad-chunker";
-import { buildSearchResultId } from "@worlds/sqlite/sql-core";
+import { hashQuads } from "@wazootech/worlds-sdk/quad-store";
+import type { EmbeddedChunk } from "@wazootech/worlds-sdk/search-index/quad-chunker";
+import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import { effectiveLookupChunkSize } from "@/cloudflare/d1/d1-batch-executor.ts";
 import type { VectorSearchEntry } from "./vector-search/mod.ts";
 import {

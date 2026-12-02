@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import type * as rdfjs from "@rdfjs/types";
-import { collectQuadsFromStream } from "@worlds/sdk/quad-store";
+import { collectQuadsFromStream } from "@wazootech/worlds-sdk/quad-store";
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";
 import {
   createTestD1Store,

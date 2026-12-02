@@ -5,8 +5,8 @@ import {
   type SearchRequest,
   type SearchResponse,
   type SearchResult,
-} from "@worlds/sdk/search-index";
-import { buildSearchResultId } from "@worlds/sqlite/sql-core";
+} from "@wazootech/worlds-sdk/search-index";
+import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import type { VectorSearchHit } from "./vector-search/mod.ts";
 import { rebuildD1SearchIndexFromQuads } from "./rebuild-d1-search-index-from-quads.ts";
 import { fuseRankedLists } from "./cloudflare-search-index-fusion.ts";

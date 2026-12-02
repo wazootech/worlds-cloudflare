@@ -8,12 +8,12 @@ import type {
   ProvenanceQueryResponse,
   QuadStoreInterface,
   TransactionContext,
-} from "@worlds/sdk/quad-store";
+} from "@wazootech/worlds-sdk/quad-store";
 import {
   exportFromRdfjsStore,
   importViaTransaction,
   Transaction,
-} from "@worlds/sdk/quad-store";
+} from "@wazootech/worlds-sdk/quad-store";
 import { commitD1Patch } from "@/cloudflare/commit/commit-d1-patch.ts";
 import type { D1ClientBaseOptions } from "@/cloudflare/d1-client-base-options.ts";
 import type { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";

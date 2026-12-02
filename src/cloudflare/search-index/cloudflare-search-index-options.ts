@@ -1,4 +1,4 @@
-import type { ReindexResponse } from "@worlds/sdk/search-index";
+import type { ReindexResponse } from "@wazootech/worlds-sdk/search-index";
 import type { D1ClientBaseOptions } from "@/cloudflare/d1-client-base-options.ts";
 import type { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
 import type { D1SearchQueryBuilder } from "./d1-search-query-builder.ts";
