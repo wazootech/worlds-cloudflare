@@ -17,7 +17,8 @@ export interface D1PreparedStatementLike {
 export interface D1DatabaseLike {
   prepare(sql: string): D1PreparedStatementLike;
   batch(statements: D1PreparedStatementLike[]): Promise<unknown[]>;
-  exec(sql: string): Promise<void>;
+  /** D1 reports a count and duration here; nothing reads them. */
+  exec(sql: string): Promise<unknown>;
 }
 
 /**
