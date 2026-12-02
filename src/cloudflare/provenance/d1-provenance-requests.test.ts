@@ -82,11 +82,18 @@ test("provenance: a limited query returns that many quads and stops reading page
     await sdk.import(importOf(parts, { provenance: { writer: "agent-1" } }));
     const subject = iri("car");
 
-    reads = 0;
-    const some = await sdk.provenance({ subject, limit: 15 });
-    assert.equal(some.results.length, 15);
-    assert.ok(some.results.every((r) => r.records[0]?.writer === "agent-1"));
-    assert.equal(reads, 2);
+    for (const [limit, pages] of [
+      [1, 1],
+      [10, 1],
+      [15, 2],
+      [20, 2],
+    ] as const) {
+      reads = 0;
+      const some = await sdk.provenance({ subject, limit });
+      assert.equal(some.results.length, limit);
+      assert.ok(some.results.every((r) => r.records[0]?.writer === "agent-1"));
+      assert.equal(reads, pages, `limit ${limit}`);
+    }
 
     reads = 0;
     assert.equal((await sdk.provenance({ subject })).results.length, 100);
@@ -94,4 +101,22 @@ test("provenance: a limited query returns that many quads and stops reading page
 
     const more = await sdk.provenance({ subject, limit: 500 });
     assert.equal(more.results.length, 100);
+  }));
+
+test("provenance: updates that name a writer never share blank nodes", () =>
+  withD1(async (substrate) => {
+    const { sdk } = await openWorld(substrate);
+    const { sdk: other } = await openWorld(substrate);
+    const people = ["Ann", "Bob", "Cy", "Di"];
+    for (const [i, name] of people.entries()) {
+      await (i < 2 ? sdk : other).sparql({
+        query: `PREFIX ex: <${EX}> INSERT DATA { [] ex:name "${name}" }`,
+        ...(i % 2 === 0 && { provenance: { writer: name } }),
+      });
+    }
+    const { results } = await sdk.provenance({ predicate: iri("name") });
+    assert.equal(
+      new Set(results.map(({ quad }) => quad.subject.value)).size,
+      people.length,
+    );
   }));

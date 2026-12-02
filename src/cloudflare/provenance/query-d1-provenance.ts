@@ -5,29 +5,41 @@ import type {
   ProvenanceQueryResult,
 } from "@worlds/sdk/quad-store";
 import { hashQuads } from "@worlds/sdk/quad-store";
-import type {
-  D1QuadStream,
-  D1RdfjsStore,
-} from "@/cloudflare/rdfjs-store/mod.ts";
+import type { ProvenanceOptions } from "@/cloudflare/d1-client-base-options.ts";
+import { DEFAULT_D1_MATCH_PAGE_SIZE } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
+import { matchD1Pages } from "@/cloudflare/rdfjs-store/d1-rdfjs-store-read.ts";
 import { chunk } from "./d1-provenance-sql.ts";
 import {
   D1ProvenanceStore,
   type D1ProvenanceStoreOptions,
 } from "./d1-provenance-store.ts";
 
-/** takeQuads reads up to `limit` quads, then stops, so no further pages are fetched. */
-function takeQuads(stream: D1QuadStream, limit = Infinity): Promise<Quad[]> {
-  return new Promise((resolve, reject) => {
-    const quads: Quad[] = [];
-    stream.on("error", reject);
-    stream.on("end", () => resolve(quads));
-    stream.on("data", (quad) => {
-      quads.push(quad);
-      if (quads.length < limit) return;
-      stream.destroy();
-      resolve(quads);
-    });
-  });
+/** QueryD1ProvenanceOptions scopes a provenance query to one world. */
+export interface QueryD1ProvenanceOptions extends D1ProvenanceStoreOptions {
+  matchPageSize?: number;
+  provenance?: ProvenanceOptions;
+}
+
+/** matchQuads reads the quads matching the pattern, fetching no page past the limit. */
+async function matchQuads(
+  request: ProvenanceQueryRequest,
+  options: QueryD1ProvenanceOptions,
+): Promise<Quad[]> {
+  const limit = request.limit ?? Infinity;
+  const pageSize = options.matchPageSize ?? DEFAULT_D1_MATCH_PAGE_SIZE;
+  const quads: Quad[] = [];
+  for await (const quad of matchD1Pages(
+    options.connection,
+    Math.min(pageSize, limit),
+    options.worldId,
+    request.subject,
+    request.predicate,
+    request.object,
+  )) {
+    quads.push(quad);
+    if (quads.length >= limit) break;
+  }
+  return quads;
 }
 
 /**
@@ -36,28 +48,23 @@ function takeQuads(stream: D1QuadStream, limit = Infinity): Promise<Quad[]> {
  */
 export async function queryD1Provenance(
   request: ProvenanceQueryRequest,
-  options: D1ProvenanceStoreOptions & { store: D1RdfjsStore },
+  options: QueryD1ProvenanceOptions,
 ): Promise<ProvenanceQueryResponse> {
+  const chains = options.provenance?.history !== false;
   const provenance = new D1ProvenanceStore(options);
-  const quads = await takeQuads(
-    options.store.match(
-      request.subject ?? null,
-      request.predicate ?? null,
-      request.object ?? null,
-      null,
-    ),
-    request.limit,
-  );
+  const quads = await matchQuads(request, options);
   const ids = quads.length > 0 ? hashQuads(quads) : [];
   const results: ProvenanceQueryResult[] = [];
   for (const group of chunk(ids)) {
-    const loaded = await provenance.load(group);
+    const loaded = await provenance.load(group, chains);
     for (const quadId of group) {
       results.push({
         quadId,
         quad: quads[results.length]!,
         records: await loaded.list({ quadId }),
-        history: await loaded.history(quadId),
+        history: chains
+          ? await loaded.history(quadId)
+          : { quadId, supersedes: [], supersededBy: [] },
       });
     }
   }
