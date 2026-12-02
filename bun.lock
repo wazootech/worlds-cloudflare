@@ -9,7 +9,7 @@
         "@rdfjs/types": "^2.0.1",
         "@wazoo/reasoner": "npm:@jsr/wazoo__reasoner@^0.4.1",
         "@wazoo/sparql-engine": "npm:@jsr/wazoo__sparql-engine@^0.5.0",
-        "@worlds/sdk": "npm:@jsr/worlds__sdk@^0.11.0",
+        "@worlds/sdk": "npm:@jsr/worlds__sdk@^0.11.2",
         "@worlds/sqlite": "npm:@jsr/worlds__sqlite@^0.8.2",
         "miniflare": "^4.20260730.0",
       },
@@ -111,9 +111,9 @@
 
     "@jsr/wazoo__sparql-engine": ["@jsr/wazoo__sparql-engine@0.5.5", "https://npm.jsr.io/~/11/@jsr/wazoo__sparql-engine/0.5.5.tgz", { "dependencies": { "@rdfjs/types": "^2.0.1" } }, "sha512-u49tiS7SI9wWrDt9zfR8juaDGghB/r7rdKb3gKCzIuyH9atbfxg6GXFdFB8Us2E+ZPB8S/IC362QYsELA1tctQ=="],
 
-    "@jsr/worlds__client": ["@jsr/worlds__client@0.1.0", "https://npm.jsr.io/~/11/@jsr/worlds__client/0.1.0.tgz", {}, "sha512-Z5iL51C6EXn4Iu1S+zTM+CGRdYRwFUZrEHOVOP2mQslCID0qNaWO7GuNNvGRZMpokjPXSBnL7pHmz72R8Yw3bA=="],
+    "@jsr/worlds__client": ["@jsr/worlds__client@0.8.0", "https://npm.jsr.io/~/11/@jsr/worlds__client/0.8.0.tgz", {}, "sha512-1WW20mdVOCOcLrU0J16/9AH9nLpMd1oNqzjKI2DrseVIXlbDQaBPCT2VMSUJxRf3EADqPOkhvg0+94u/To/MLA=="],
 
-    "@jsr/worlds__sdk": ["@jsr/worlds__sdk@0.11.0", "https://npm.jsr.io/~/11/@jsr/worlds__sdk/0.11.0.tgz", { "dependencies": { "@jsr/std__encoding": "^1.0.10", "@jsr/std__path": "^1.1.5", "@jsr/wazoo__sparql-engine": "^0.5.0", "@jsr/worlds__client": "^0.1.0", "@rdfjs/types": "^2.0.1", "@tensorflow/tfjs": "^4.22.0", "@tensorflow/tfjs-backend-wasm": "^4.22.0", "@types/n3": "1.26.1", "ai": "^6.0.195", "n3": "^2.0.3" } }, "sha512-QRtlzcZhfB6GiQ2s0+ohf6dm4pOrEzVaU39b5jjKCLU3svxOuBSB61kPvSJhCPBmoZE8nkuqn+ihjSXIRGhtxw=="],
+    "@jsr/worlds__sdk": ["@jsr/worlds__sdk@0.11.2", "https://npm.jsr.io/~/11/@jsr/worlds__sdk/0.11.2.tgz", { "dependencies": { "@jsr/std__encoding": "^1.0.10", "@jsr/std__path": "^1.1.5", "@jsr/wazoo__sparql-engine": "^0.5.0", "@jsr/worlds__client": "^0.8.0", "@rdfjs/types": "^2.0.1", "@tensorflow/tfjs": "^4.22.0", "@tensorflow/tfjs-backend-wasm": "^4.22.0", "@types/n3": "1.26.1", "ai": "^6.0.195", "n3": "^2.0.3" } }, "sha512-XO4hRp2QmLiq2q4Yl173Nl+/5TcGs60hg/OEtplvXWz2sXfOl5ObBaut700eSX+L7A9QemzG/g5s5VQrh+wHsw=="],
 
     "@langchain/core": ["@langchain/core@1.5.1", "", { "dependencies": { "@cfworker/json-schema": "^4.1.4", "@standard-schema/spec": "^1.1.0", "js-tiktoken": "^1.0.12", "langsmith": ">=0.11.0 <1.0.0", "mustache": "^4.2.0", "p-queue": "^6.6.2", "zod": "^4.6.6" } }, "sha512-vPtTZGYxzpJBDJ4BHkPJZpC4+ceAFl+Fs1YCXy2VQiUsPRvNEJmXIE/sJLza5MroKRltPLMfJ/qIsSPHqUBr1w=="],
 
@@ -211,7 +211,7 @@
 
     "@webgpu/types": ["@webgpu/types@0.1.38", "", {}, "sha512-7LrhVKz2PRh+DD7+S+PVaFd5HxaWQvoMqBbsV9fNJO1pjUs1P8bM2vQVNfk+3URTqbuTI7gkXi0rfsN0IadoBA=="],
 
-    "@worlds/sdk": ["@jsr/worlds__sdk@0.11.0", "https://npm.jsr.io/~/11/@jsr/worlds__sdk/0.11.0.tgz", { "dependencies": { "@jsr/std__encoding": "^1.0.10", "@jsr/std__path": "^1.1.5", "@jsr/wazoo__sparql-engine": "^0.5.0", "@jsr/worlds__client": "^0.1.0", "@rdfjs/types": "^2.0.1", "@tensorflow/tfjs": "^4.22.0", "@tensorflow/tfjs-backend-wasm": "^4.22.0", "@types/n3": "1.26.1", "ai": "^6.0.195", "n3": "^2.0.3" } }, "sha512-QRtlzcZhfB6GiQ2s0+ohf6dm4pOrEzVaU39b5jjKCLU3svxOuBSB61kPvSJhCPBmoZE8nkuqn+ihjSXIRGhtxw=="],
+    "@worlds/sdk": ["@jsr/worlds__sdk@0.11.2", "https://npm.jsr.io/~/11/@jsr/worlds__sdk/0.11.2.tgz", { "dependencies": { "@jsr/std__encoding": "^1.0.10", "@jsr/std__path": "^1.1.5", "@jsr/wazoo__sparql-engine": "^0.5.0", "@jsr/worlds__client": "^0.8.0", "@rdfjs/types": "^2.0.1", "@tensorflow/tfjs": "^4.22.0", "@tensorflow/tfjs-backend-wasm": "^4.22.0", "@types/n3": "1.26.1", "ai": "^6.0.195", "n3": "^2.0.3" } }, "sha512-XO4hRp2QmLiq2q4Yl173Nl+/5TcGs60hg/OEtplvXWz2sXfOl5ObBaut700eSX+L7A9QemzG/g5s5VQrh+wHsw=="],
 
     "@worlds/sqlite": ["@jsr/worlds__sqlite@0.8.2", "https://npm.jsr.io/~/11/@jsr/worlds__sqlite/0.8.2.tgz", { "dependencies": { "@jsr/wazoo__sparql-engine": "^0.5.0", "@jsr/worlds__sdk": "^0.11.0", "@langchain/textsplitters": "^1.0.1", "@rdfjs/types": "^2.0.1", "sqlite-vec": "^0.1.9" } }, "sha512-u4hPixxKrmzU6Au+iUEBl1nqHHLohqaHPK+8yI0xyxnGvc3VCJcZGNhavsCeNtut+wdiz/fPFp/c+WAzTlGL2Q=="],
 
