@@ -7,6 +7,7 @@ import type {
   ProvenanceQueryRequest,
   ProvenanceQueryResponse,
   QuadStoreInterface,
+  TransactionContext,
 } from "@worlds/sdk/quad-store";
 import {
   exportFromRdfjsStore,
@@ -91,10 +92,12 @@ export class D1QuadStore implements QuadStoreInterface, ProvenanceQueryHandler {
 
   /**
    * createTransaction returns a pre-configured Transaction bound to internal commit hooks.
+   * Its commit uses `defaults` when it is given no context of its own.
    */
-  public createTransaction(): Transaction {
+  public createTransaction(defaults?: TransactionContext): Transaction {
     return new Transaction({
-      commit: (patch, context) => commitD1Patch(patch, context, this.options),
+      commit: (patch, context) =>
+        commitD1Patch(patch, context ?? defaults, this.options),
     });
   }
 }

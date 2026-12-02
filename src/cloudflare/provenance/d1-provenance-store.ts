@@ -12,6 +12,7 @@ import {
   buildInsertProvenance,
   buildSelectProvenance,
   buildSelectProvenanceChains,
+  buildSelectQuadRecords,
 } from "./d1-provenance-sql.ts";
 
 /** D1ProvenanceStoreOptions scopes a D1ProvenanceStore. */
@@ -74,14 +75,17 @@ export class D1ProvenanceStore implements ProvenanceStore {
   }
 
   /**
-   * load reads the records and full correction chains of `quadIds` in one query
-   * into the SDK's in-memory store, so walks behave exactly as they do there.
+   * load reads the records of `quadIds` in one query, with their full correction
+   * chains unless `chains` is false, into the SDK's in-memory store, so walks
+   * behave exactly as they do there.
    */
   public async load(
     quadIds: readonly string[],
+    chains = true,
   ): Promise<InMemoryProvenanceStore> {
+    const build = chains ? buildSelectProvenanceChains : buildSelectQuadRecords;
     const { rows } = await this.options.connection.execute(
-      buildSelectProvenanceChains(quadIds, this.options.worldId),
+      build(quadIds, this.options.worldId),
     );
     const loaded = new InMemoryProvenanceStore();
     for (const row of rows) await loaded.record(recordFromRow(row));

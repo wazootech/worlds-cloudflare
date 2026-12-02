@@ -35,6 +35,13 @@ export interface InferenceOptions {
 export interface ProvenanceOptions {
   /** enabled opts the world in. `{ enabled: false }` is the same as omitting it. */
   enabled: boolean;
+
+  /**
+   * history set to false leaves the correction chains out of provenance queries:
+   * `history` comes back empty, and `records` is unchanged. A chain grows with
+   * every correction of a value, so set it when you only need the records.
+   */
+  history?: boolean;
 }
 
 /**

@@ -96,6 +96,23 @@ export function buildSelectProvenance(
 }
 
 /**
+ * buildSelectQuadRecords reads the records of the given quads, oldest first. D1
+ * has no table statistics and would read every record in the world, so this and
+ * the chain query below fix the join order and the index.
+ */
+export function buildSelectQuadRecords(
+  quadIds: readonly string[],
+  worldId?: string,
+): D1Statement {
+  return {
+    sql: `SELECT p.* FROM json_each(?) ids CROSS JOIN provenance p INDEXED BY idx_provenance_quad ON p.quad_id = ids.value${
+      worldId ? " AND p.world_id = ?" : ""
+    } ORDER BY p.record_id`,
+    args: [JSON.stringify(quadIds), ...(worldId ? [worldId] : [])],
+  };
+}
+
+/**
  * buildSelectProvenanceChains reads every record of the given quads and of the
  * quads they replaced or were replaced by, transitively. UNION drops repeats, so
  * a value that flips back and forth still terminates.
@@ -105,13 +122,17 @@ export function buildSelectProvenanceChains(
   worldId?: string,
 ): D1Statement {
   const scope = worldId ? " AND p.world_id = ?" : "";
+  const byQuad = (from: string) =>
+    `${from} CROSS JOIN provenance p INDEXED BY idx_provenance_quad ON p.quad_id = ${from}.id${scope}`;
+  const byReplaced = (from: string) =>
+    `${from} CROSS JOIN provenance p INDEXED BY idx_provenance_supersedes ON p.supersedes_quad_id = ${from}.id AND p.supersedes_quad_id IS NOT NULL${scope}`;
   const ids = JSON.stringify(quadIds);
   const world = worldId ? [worldId] : [];
   return {
     sql: `WITH RECURSIVE
-      up(id) AS (SELECT value FROM json_each(?) UNION SELECT p.supersedes_quad_id FROM up JOIN provenance p ON p.quad_id = up.id WHERE p.supersedes_quad_id IS NOT NULL${scope}),
-      down(id) AS (SELECT value FROM json_each(?) UNION SELECT p.quad_id FROM down JOIN provenance p ON p.supersedes_quad_id = down.id WHERE p.supersedes_quad_id IS NOT NULL${scope})
-      SELECT * FROM provenance p WHERE (p.quad_id IN (SELECT id FROM up) OR p.supersedes_quad_id IN (SELECT id FROM down))${scope} ORDER BY p.record_id`,
-    args: [ids, ...world, ids, ...world, ...world],
+      up(id) AS (SELECT value FROM json_each(?) UNION SELECT p.supersedes_quad_id FROM ${byQuad("up")} WHERE p.supersedes_quad_id IS NOT NULL),
+      down(id) AS (SELECT value FROM json_each(?) UNION SELECT p.quad_id FROM ${byReplaced("down")})
+      SELECT p.* FROM ${byQuad("up")} UNION SELECT p.* FROM ${byReplaced("down")} ORDER BY record_id`,
+    args: [ids, ...world, ids, ...world, ...world, ...world],
   };
 }

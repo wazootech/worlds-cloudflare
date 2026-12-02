@@ -1,7 +1,6 @@
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { WorldsSdk } from "@worlds/sdk";
 import type { WorldsSdkInterface } from "@worlds/sdk";
-import { WazooSparqlEngine } from "@wazoo/sparql-engine";
 import {
   CloudflareSearchIndex,
   D1SearchIndexProjector,
@@ -12,6 +11,7 @@ import { D1QuadStore } from "@/cloudflare/quad-store/mod.ts";
 import type { D1ClientBaseOptions } from "@/cloudflare/d1-client-base-options.ts";
 import type { D1DatabaseLike } from "@/cloudflare/d1/d1-connection-driver.ts";
 import { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
+import { ProvenanceSparqlEngine } from "@/cloudflare/provenance/provenance-sparql-engine.ts";
 import { D1RdfjsStore } from "@/cloudflare/rdfjs-store/mod.ts";
 import { D1SchemaBuilder } from "@/cloudflare/schema/d1-schema-builder.ts";
 import { D1SearchQueryBuilder } from "@/cloudflare/search-index/d1-search-query-builder.ts";
@@ -124,9 +124,9 @@ export async function createCloudflareWorldsSdk(
     searchIndexProjector,
   });
 
-  const sparqlEngine = new WazooSparqlEngine({
+  const sparqlEngine = new ProvenanceSparqlEngine({
     store: d1RdfjsStore,
-    createTransaction: () => quadStore.createTransaction(),
+    quadStore,
   });
 
   return new WorldsSdk({

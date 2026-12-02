@@ -253,8 +253,9 @@ const { results } = await sdk.provenance({ subject });
 - **Atomicity.** Records are written in the same D1 batch as their quads. A commit
   too large for one batch is not atomic, with or without provenance; if it fails
   partway, its cleanup corrects the records too.
-- **Writers.** SPARQL updates are recorded with a time but no writer or source:
-  the engine's commit carries none. Inferred quads have no records. Writes that go
+- **Writers.** Imports and SPARQL updates both take `provenance`:
+  `sdk.sparql({ query, provenance: { writer } })`. Without it they are recorded
+  with a time only. Inferred quads have no records. Writes that go
   through `D1RdfjsStore` directly, or through an SDK without the option, are not
   recorded.
 - **Cost.** Measured on miniflare with 1,000 and 10,000 short quads: 2 more rows
