@@ -29,6 +29,15 @@ export interface InferenceOptions {
 }
 
 /**
+ * ProvenanceOptions turns on durable provenance for one world. Off by default:
+ * without it no record is written and the `provenance` table is not created.
+ */
+export interface ProvenanceOptions {
+  /** enabled opts the world in. `{ enabled: false }` is the same as omitting it. */
+  enabled: boolean;
+}
+
+/**
  * D1ClientBaseOptions lists configuration shared by quad index Cloudflare D1 client factories.
  */
 export interface D1ClientBaseOptions extends QuadFilter {
@@ -71,4 +80,11 @@ export interface D1ClientBaseOptions extends QuadFilter {
    * the `quads.derived` column (see migrations/0001-quads-derived-column.sql).
    */
   inference?: InferenceOptions;
+
+  /**
+   * provenance opts this world in to a record of when each quad was written or
+   * removed, by what, and what it replaced. Set it on every SDK that writes the
+   * world: a commit made without it leaves a gap.
+   */
+  provenance?: ProvenanceOptions;
 }

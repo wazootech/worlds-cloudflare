@@ -228,6 +228,41 @@ const sdk = await createCloudflareWorldsSdk({
   write. SHACL validation does not exist in this package; if added, it must run
   after inference.
 
+## Provenance (opt-in)
+
+A world can keep a record of when each quad was written or removed, by what, from
+what source, and what it replaced. It is off by default.
+
+```ts
+const sdk = await createCloudflareWorldsSdk({
+  database: env.DB,
+  worldId,
+  provenance: { enabled: true },
+});
+await sdk.import({ source, provenance: { writer: "agent-1", source: "feed" } });
+const { results } = await sdk.provenance({ subject });
+```
+
+- **Storage.** Records live in a `provenance` table beside `quads`, keyed by quad
+  hash. They hold no quad content, so they show that a quad was removed, not what
+  it said. Opening a world with the option on creates the table if it is missing;
+  no migration is needed.
+- **What is recorded.** Only real changes. Importing quads the world already holds
+  adds nothing, where the SDK's in-memory store records every insertion again.
+  Quads written before the option was on have no records, and none are made up.
+- **Atomicity.** Records are written in the same D1 batch as their quads. A commit
+  too large for one batch is not atomic, with or without provenance; if it fails
+  partway, its cleanup corrects the records too.
+- **Writers.** SPARQL updates are recorded with a time but no writer or source:
+  the engine's commit carries none. Inferred quads have no records. Writes that go
+  through `D1RdfjsStore` directly, or through an SDK without the option, are not
+  recorded.
+- **Cost.** Measured on miniflare with 1,000 and 10,000 short quads: 2 more rows
+  written per new quad (11 instead of 9) and about 230 bytes per record. A
+  replace import also reads the whole world first.
+- **Deletion.** `purgeWorld` removes a world's records. A replace import keeps
+  them.
+
 ## Install
 
 ### Package managers

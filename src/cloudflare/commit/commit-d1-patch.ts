@@ -5,6 +5,8 @@ import { commitSqlPatch } from "@worlds/sqlite/sql-core";
 import { effectiveLookupChunkSize } from "@/cloudflare/d1/d1-batch-executor.ts";
 import { DEFAULT_D1_MATCH_PAGE_SIZE } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 import type { D1QuadStoreOptions } from "@/cloudflare/quad-store/d1-quad-store.ts";
+import { planD1Provenance } from "@/cloudflare/provenance/plan-d1-provenance.ts";
+import { withProvenance } from "@/cloudflare/provenance/with-provenance.ts";
 import { isFullRebuild } from "@/cloudflare/search-index/project-search-chunks-options.ts";
 import { createD1CommitDialect } from "./d1-commit-dialect.ts";
 import { createD1CommitDriver } from "./d1-commit-driver.ts";
@@ -40,21 +42,25 @@ export async function commitD1Patch(
         driverOptions,
       )
     : undefined;
+  const provenance = options.provenance?.enabled
+    ? await planD1Provenance(patch, context, driverOptions)
+    : undefined;
   const indexing = planSearchIndexing(options.searchIndexOnImport, context);
+  const dialect = createD1CommitDialect({
+    searchQueryBuilder: options.searchQueryBuilder,
+    worldId,
+    lookupChunkSize: effectiveLookupChunkSize(
+      options.maxLookupChunkSize,
+      Boolean(worldId),
+    ),
+    derived,
+    onChunkRows: sync?.collect,
+  });
   await commitSqlPatch(
     patch,
     context,
     createD1CommitDriver(driverOptions),
-    createD1CommitDialect({
-      searchQueryBuilder: options.searchQueryBuilder,
-      worldId,
-      lookupChunkSize: effectiveLookupChunkSize(
-        options.maxLookupChunkSize,
-        Boolean(worldId),
-      ),
-      derived,
-      onChunkRows: sync?.collect,
-    }),
+    provenance ? withProvenance(dialect, provenance) : dialect,
     {
       filter: options,
       searchIndexOnImport: options.searchIndexOnImport,

@@ -1,4 +1,5 @@
 import { buildChunksQuadIdIndex } from "@worlds/sqlite/sql-core";
+import { buildProvenanceTable } from "@/cloudflare/provenance/d1-provenance-sql.ts";
 import { validateWorldId } from "@/cloudflare/validate-world-id.ts";
 
 /** Maximum embedding dimensions accepted by D1SchemaBuilder (Vectorize cap: 1536 float32). */
@@ -15,11 +16,15 @@ const D1_MAX_VECTOR_DIMENSIONS = 1536;
  */
 export interface D1SchemaBuilderOptions {
   worldId?: string;
+
+  /** provenance adds the `provenance` table; an existing database gains it on the next ensureSchema. */
+  provenance?: boolean;
 }
 
 export class D1SchemaBuilder {
   public readonly vectorDimensions: number;
   public readonly worldId?: string;
+  public readonly provenance: boolean;
 
   public constructor(
     vectorDimensions: number,
@@ -40,6 +45,7 @@ export class D1SchemaBuilder {
     }
     this.vectorDimensions = dimensions;
     this.worldId = options?.worldId;
+    this.provenance = options?.provenance ?? false;
   }
 
   /**
@@ -47,7 +53,11 @@ export class D1SchemaBuilder {
    * tables in dependency order.
    */
   public buildTables(): string[] {
-    return [this.buildD1QuadsTable(), this.buildD1ChunksTable()];
+    return [
+      this.buildD1QuadsTable(),
+      this.buildD1ChunksTable(),
+      ...(this.provenance ? buildProvenanceTable(this.worldId) : []),
+    ];
   }
 
   /**

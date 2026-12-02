@@ -33,7 +33,7 @@ export interface PurgeWorldResult {
 /**
  * purgeWorld deletes every derived copy of a world's data: the `quads` rows
  * (asserted and inference-derived alike), the `chunks` rows (whose AFTER
- * DELETE trigger maintains `chunks_fts`), and — when a vectorSearch is
+ * DELETE trigger maintains `chunks_fts`), its `provenance` records, and — when a vectorSearch is
  * configured — every vector the index holds for the world
  * (worlds-cloudflare#71 item 6).
  *
@@ -52,7 +52,16 @@ export async function purgeWorld(
     );
   }
 
-  await options.connection.batch(buildWipeAllGraphDataStatements(worldId));
+  // Only databases where some world opted in to provenance have the table.
+  const { rows } = await options.connection.execute({
+    sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'provenance'",
+  });
+  await options.connection.batch([
+    ...buildWipeAllGraphDataStatements(worldId),
+    ...(rows.length > 0
+      ? [{ sql: "DELETE FROM provenance WHERE world_id = ?", args: [worldId] }]
+      : []),
+  ]);
 
   if (!options.vectorSearch) {
     return { vectorsPurged: false, vectorsSkipped: true };
