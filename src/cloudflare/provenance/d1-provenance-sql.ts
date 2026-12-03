@@ -34,6 +34,7 @@ export function buildProvenanceTable(worldId?: string): string[] {
 /** chunk slices `items` into groups one provenance statement can carry. */
 export function chunk<T>(items: readonly T[]): T[][] {
   const groups: T[][] = [];
+  // Stryker disable next-line EqualityOperator: never ends for an empty list, and fills the memory
   for (let i = 0; i < items.length; i += PROVENANCE_IDS_PER_STATEMENT) {
     groups.push(items.slice(i, i + PROVENANCE_IDS_PER_STATEMENT));
   }

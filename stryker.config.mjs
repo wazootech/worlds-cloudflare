@@ -1,13 +1,21 @@
 import process from "node:process";
 
-// Each change runs the area's whole test command, and most tests here start their own
-// Workers runtime (miniflare). So the source is split into areas, and each area runs
-// only the tests that cover it. mutation.yml runs one job per area.
+// The tests that cover each part of the source; the first match counts. Each change runs
+// them all, and most start their own Workers runtime (miniflare), so the whole suite
+// would take too long.
 const root = "src/cloudflare";
-const areas = {
-  storage: {
-    mutate: ["*.ts", "commit/**/*.ts", "d1/**/*.ts", "quad-store/**/*.ts"],
-    tests: [
+const suites = [
+  [
+    `${root}/rdfjs-store/`,
+    ["rdfjs-store/", "parity-suite.test.ts", "world-isolation.test.ts"],
+  ],
+  [`${root}/schema/`, ["schema/", "world-isolation.test.ts"]],
+  [`${root}/provenance/`, ["provenance/"]],
+  [`${root}/inference/`, ["inference/"]],
+  [`${root}/search-index/`, ["search-index/", "world-fts-window.test.ts"]],
+  [
+    root,
+    [
       "d1/",
       "quad-store/",
       "create-cloudflare-sdk.test.ts",
@@ -17,35 +25,17 @@ const areas = {
       "validate-world-id.test.ts",
       "world-isolation.test.ts",
     ],
-  },
-  "rdfjs-store": {
-    mutate: ["rdfjs-store/**/*.ts"],
-    tests: ["rdfjs-store/", "parity-suite.test.ts", "world-isolation.test.ts"],
-  },
-  schema: {
-    mutate: ["schema/**/*.ts"],
-    tests: ["schema/", "world-isolation.test.ts"],
-  },
-  provenance: {
-    mutate: ["provenance/**/*.ts"],
-    tests: ["provenance/"],
-  },
-  inference: {
-    mutate: ["inference/**/*.ts"],
-    tests: ["inference/"],
-  },
-  "search-index": {
-    mutate: ["search-index/**/*.ts"],
-    tests: ["search-index/", "world-fts-window.test.ts"],
-  },
-};
+  ],
+];
 
-const area = areas[process.env.MUTATION_AREA];
-if (!area) {
-  throw new Error(
-    `Set MUTATION_AREA to one of: ${Object.keys(areas).join(", ")}`,
-  );
+const at = process.argv.findIndex((arg) => arg === "--mutate" || arg === "-m");
+if (at === -1) {
+  throw new Error("Name the files: bun run mutation --mutate <path>");
 }
+const files = process.argv[at + 1].split(",");
+const tests = files.flatMap(
+  (file) => suites.find(([start]) => file.startsWith(start))?.[1] ?? [],
+);
 
 export default {
   testRunner: "command",
@@ -55,21 +45,17 @@ export default {
     command: [
       "bun test --bail --timeout 120000",
       '--path-ignore-patterns "**/d1-default-batch-size.test.ts"',
-      ...area.tests.map((test) => `${root}/${test}`),
+      ...tests.map((test) => `${root}/${test}`),
     ].join(" "),
   },
   coverageAnalysis: "off",
-  mutate: [
-    ...area.mutate.map((files) => `${root}/${files}`),
-    "!src/**/*.test.ts",
-    "!src/**/*-test-helpers.ts",
-    "!src/**/d1-test-substrate.ts",
-    "!src/**/fake-vector-search-index.ts",
-  ],
-  concurrency: 4,
-  // Stryker times the tests alone, then runs four at once, which is slower. With the
-  // usual limit (1.5 times), tests that were only slow counted as caught.
+  // This turns `i += size` into `i -= size`. A loop that fills a list then never ends, and
+  // can use up the machine's memory before the time limit stops it.
+  mutator: { excludedMutations: ["AssignmentOperator"] },
+  concurrency: 2,
+  // Two test runs go at once, which is slower than the one Stryker times first. With
+  // the usual limit (1.5 times), tests that were only slow counted as caught.
   timeoutFactor: 5,
-  reporters: ["clear-text", "html", "json"],
+  reporters: ["clear-text", "html"],
   thresholds: { break: null },
 };
