@@ -1,3 +1,4 @@
+import { SHAPES_GRAPH } from "@/cloudflare/shacl/shapes-graph.ts";
 import { buildChunksQuadIdIndex } from "@wazootech/worlds-sqlite/sql-core";
 import { buildProvenanceTable } from "@/cloudflare/provenance/d1-provenance-sql.ts";
 import { validateWorldId } from "@/cloudflare/validate-world-id.ts";
@@ -63,7 +64,8 @@ export class D1SchemaBuilder {
   /**
    * buildIndexes returns DDL for 7 covering composite indexes on the quads table
    * (six subject-predicate-object-graph index orders + GPSO for graph-scoped access) enabling any quad pattern
-   * to be resolved via a single index seek.
+   * to be resolved via a single index seek. A database that worlds share also gets a
+   * small index of SHACL shapes by world, because every write reads them.
    */
   public buildIndexes(): string[] {
     return [
@@ -74,6 +76,11 @@ export class D1SchemaBuilder {
       "CREATE INDEX IF NOT EXISTS idx_quads_ospg ON quads(o, s, p, g)",
       "CREATE INDEX IF NOT EXISTS idx_quads_opsg ON quads(o, p, s, g)",
       "CREATE INDEX IF NOT EXISTS idx_quads_gpso ON quads(g, p, s, o)",
+      ...(this.worldId
+        ? [
+            `CREATE INDEX IF NOT EXISTS idx_quads_shapes ON quads(world_id) WHERE g = '${SHAPES_GRAPH}'`,
+          ]
+        : []),
     ];
   }
 

@@ -1,3 +1,4 @@
+import type * as rdfjs from "@rdfjs/types";
 import type {
   Patch,
   TransactionContext,
@@ -25,6 +26,12 @@ export interface D1DerivedChanges {
 
   /** addRows are the inferred rows to write; an asserted row is never replaced by one. */
   addRows: InsertQuadRow[];
+
+  /** removed are the quads that the world stops holding because nothing entails them. */
+  removed: rdfjs.Quad[];
+
+  /** added are the quads of `addRows`. */
+  added: rdfjs.Quad[];
 }
 
 /**
@@ -76,5 +83,7 @@ export async function planD1DerivedChanges(
   return {
     removeIds: hashQuads(plan.derivedToRemove),
     addRows: [...addRows.values()],
+    removed: plan.derivedToRemove,
+    added: derived,
   };
 }

@@ -69,6 +69,38 @@ export async function writeWorld(module, database, vectorize) {
   });
 }
 
+/**
+ * checkShapes opens a second world, gives it a SHACL shape, and returns how the
+ * world rejects an update that breaks it.
+ */
+async function checkShapes({ createCloudflareWorldsSdk }, database) {
+  const sdk = await createCloudflareWorldsSdk({
+    database,
+    worldId: "world-2",
+    vectorDimensions: 3,
+  });
+  await sdk.sparql({
+    query: `PREFIX sh: <http://www.w3.org/ns/shacl#> PREFIX : <https://example.org/>
+      INSERT DATA { GRAPH <https://wazoo.dev/ns/worlds#shapes> {
+        :DogShape a sh:NodeShape ; sh:targetClass :Dog ; sh:property :DogTag .
+        :DogTag sh:path :tag ; sh:minCount 1 ; sh:pattern "^[A-Z]+$" } }`,
+  });
+  const add = (facts) =>
+    sdk
+      .sparql({
+        query: `PREFIX : <https://example.org/> INSERT DATA { ${facts} }`,
+      })
+      .then(
+        () => "stored",
+        ({ name, violations }) => ({ name, violations }),
+      );
+  return {
+    missing: await add(":rex a :Dog"),
+    wrong: await add(':rex a :Dog ; :tag "rex"'),
+    right: await add(':rex a :Dog ; :tag "REX"'),
+  };
+}
+
 /** readWorld opens the world and returns everything it holds that is not random. */
 export async function readWorld(module, database, vectorize) {
   const sdk = await openWorld(module, database, vectorize);
@@ -97,5 +129,6 @@ export async function readWorld(module, database, vectorize) {
   const store = new module.D1RdfjsStore({ connection, worldId: "world-1" });
   const size = await store.countQuads();
   const vectors = [...vectorize.stored.keys()].sort();
-  return { search, sparql, joined, writers, size, vectors };
+  const shapes = await checkShapes(module, database);
+  return { search, sparql, joined, writers, size, vectors, shapes };
 }
