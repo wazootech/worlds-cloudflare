@@ -193,8 +193,8 @@ export async function createD1Subject(
     commit: async (patch: Patch, context?: TransactionContext) => {
       await quadStore
         .createTransaction()
-        .addQuads(patch.insertions ?? [])
         .removeQuads(patch.deletions ?? [])
+        .addQuads(patch.insertions ?? [])
         .commit(context);
     },
     storedQuads: async () => {
