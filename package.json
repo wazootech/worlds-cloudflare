@@ -59,6 +59,7 @@
     "build": "tsdown",
     "check": "bun check --no-script",
     "check:package": "bun scripts/check-package.ts",
+    "mutation": "stryker run",
     "ci": "bun run fmt:check && bun run lint && bun run check && bun run test",
     "fmt": "bun fmt --no-script",
     "fmt:check": "bun fmt --no-script --check",
@@ -77,6 +78,7 @@
     "re2js": "2.10.0"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
     "@types/node": "24.19.2",
     "esbuild": "0.28.2",
     "miniflare": "^4.20260730.0",
