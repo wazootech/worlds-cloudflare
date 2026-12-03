@@ -119,6 +119,35 @@ test("D1RdfjsStore.createTransaction - add then delete of same quad nets to noth
   }
 });
 
+test("D1RdfjsStore.createTransaction - the last operation on a quad wins", async () => {
+  const { store, dispose } = await createTestD1Store();
+  try {
+    const quad = DataFactory.quad(
+      namedNode("urn:a"),
+      namedNode("urn:p"),
+      literal("o"),
+    );
+    // The first pair finds the quad missing, the second finds it stored.
+    for (let round = 0; round < 2; round++) {
+      const kept = store.createTransaction();
+      kept.delete(quad);
+      kept.add(quad);
+      await kept.commit();
+      assert.deepStrictEqual(await store.countQuads(), 1);
+    }
+
+    for (let round = 0; round < 2; round++) {
+      const removed = store.createTransaction();
+      removed.add(quad);
+      removed.delete(quad);
+      await removed.commit();
+      assert.deepStrictEqual(await store.countQuads(), 0);
+    }
+  } finally {
+    await dispose();
+  }
+});
+
 // ──────────────────────────────────────────────────
 // applyPatch() / deleteGraph() / removeMatches()
 // ──────────────────────────────────────────────────
