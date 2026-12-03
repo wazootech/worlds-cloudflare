@@ -10,6 +10,7 @@ import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import type { VectorSearchHit } from "./vector-search/mod.ts";
 import { rebuildD1SearchIndexFromQuads } from "./rebuild-d1-search-index-from-quads.ts";
 import { fuseRankedLists } from "./cloudflare-search-index-fusion.ts";
+import { filterVectorHits } from "./filter-vector-hits.ts";
 import type {
   CloudflareReindexResponse,
   CloudflareSearchIndexOptions,
@@ -97,7 +98,7 @@ export class CloudflareSearchIndex implements SearchIndexInterface {
           ? new Float32Array(embedded[0])
           : undefined;
         if (queryVector) {
-          vectorHits = await this.options.vectorSearch.query(
+          const nearest = await this.options.vectorSearch.query(
             Array.from(queryVector),
             {
               topK: candidateCount,
@@ -106,6 +107,7 @@ export class CloudflareSearchIndex implements SearchIndexInterface {
                 : {}),
             },
           );
+          vectorHits = filterVectorHits(nearest, request);
         }
       } catch (error) {
         console.warn(
