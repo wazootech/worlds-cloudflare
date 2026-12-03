@@ -42,7 +42,14 @@ jobs:
         with:
           node-version: 24.11.1
       - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun run mutation
+      # A change can make a loop that never ends and fills the memory, which takes the
+      # whole runner down. With this limit, only that test run is stopped.
+      - name: Run Stryker
+        run: >-
+          sudo -E env "PATH=$PATH" "HOME=$HOME"
+          systemd-run --scope --quiet --uid="$(id -u)" --gid="$(id -g)"
+          --property=MemoryMax=12G --property=MemorySwapMax=0
+          bun run mutation
       - name: Write the score to the summary
         run: |
           jq -r '
