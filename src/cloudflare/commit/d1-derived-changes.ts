@@ -1,9 +1,12 @@
-import type { Patch, TransactionContext } from "@worlds/sdk/quad-store";
+import type {
+  Patch,
+  TransactionContext,
+} from "@wazootech/worlds-sdk/quad-store";
 import {
   hashQuads,
   isReplaceImportCommit,
   preparePatch,
-} from "@worlds/sdk/quad-store";
+} from "@wazootech/worlds-sdk/quad-store";
 import type { InsertQuadRow } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 import { buildInsertRow } from "@/cloudflare/d1/d1-quad-row.ts";
 import type { D1CommitDriverOptions } from "./d1-commit-driver.ts";

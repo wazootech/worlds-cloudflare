@@ -1,4 +1,4 @@
-import type { Inconsistency } from "@wazoo/reasoner";
+import type { Inconsistency } from "@wazootech/reasoner";
 import type { D1DatabaseLike } from "@/cloudflare/d1/d1-connection-driver.ts";
 import { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
 import {

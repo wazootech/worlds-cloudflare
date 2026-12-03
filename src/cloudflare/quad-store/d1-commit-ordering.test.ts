@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { rejected } from "../../../test/thrown.ts";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
-import type { EmbeddingService } from "@worlds/sdk/search-index/embedding-service";
-import type { TextSplitterInterface } from "@worlds/sdk/search-index/quad-chunker";
+import type { EmbeddingService } from "@wazootech/worlds-sdk/search-index/embedding-service";
+import type { TextSplitterInterface } from "@wazootech/worlds-sdk/search-index/quad-chunker";
 import { D1QuadStore } from "./mod.ts";
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";
 import { D1RdfjsStore } from "@/cloudflare/rdfjs-store/mod.ts";

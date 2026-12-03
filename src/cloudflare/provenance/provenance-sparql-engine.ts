@@ -2,8 +2,8 @@ import type {
   SparqlEngineInterface,
   SparqlRequest,
   SparqlResponse,
-} from "@worlds/sdk/sparql-engine";
-import { WazooSparqlEngine } from "@wazoo/sparql-engine";
+} from "@wazootech/worlds-sdk/sparql-engine";
+import { WazooSparqlEngine } from "@wazootech/sparql-engine";
 import type { D1QuadStore } from "@/cloudflare/quad-store/mod.ts";
 import type { D1RdfjsStore } from "@/cloudflare/rdfjs-store/mod.ts";
 

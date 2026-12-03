@@ -1,11 +1,14 @@
-import type { SearchRequest } from "@worlds/sdk/search-index";
+import type { SearchRequest } from "@wazootech/worlds-sdk/search-index";
 import {
   buildIncludeExcludeFilterClauses,
   buildKeywordFtsStatement,
   sanitizeFtsQuery,
-} from "@worlds/sqlite/sql-core";
+} from "@wazootech/worlds-sqlite/sql-core";
 import { buildWorldScopedKeywordStatement } from "./d1-world-scoped-fts.ts";
-import type { ColumnMapping, SqlStatement } from "@worlds/sqlite/sql-core";
+import type {
+  ColumnMapping,
+  SqlStatement,
+} from "@wazootech/worlds-sqlite/sql-core";
 
 /** CHUNKS_TABLE_COLUMNS maps QuadFilter fields to chunks table column names. */
 const CHUNKS_TABLE_COLUMNS: ColumnMapping = {

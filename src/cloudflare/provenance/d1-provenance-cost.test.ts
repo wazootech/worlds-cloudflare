@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hashQuad } from "@worlds/sdk/quad-store";
+import { hashQuad } from "@wazootech/worlds-sdk/quad-store";
 import type { D1Statement } from "@/cloudflare/d1/d1-connection-driver.ts";
 import type { TestD1 } from "@/cloudflare/d1-test-substrate.ts";
 import {

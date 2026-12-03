@@ -1,6 +1,12 @@
 import type * as rdfjs from "@rdfjs/types";
-import type { Patch, TransactionContext } from "@worlds/sdk/quad-store";
-import { hashQuads, isReplaceImportCommit } from "@worlds/sdk/quad-store";
+import type {
+  Patch,
+  TransactionContext,
+} from "@wazootech/worlds-sdk/quad-store";
+import {
+  hashQuads,
+  isReplaceImportCommit,
+} from "@wazootech/worlds-sdk/quad-store";
 import type { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
 import {
   buildBulkInsertQuads,

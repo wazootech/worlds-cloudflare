@@ -3,8 +3,8 @@ import type {
   ProvenanceQueryRequest,
   ProvenanceQueryResponse,
   ProvenanceQueryResult,
-} from "@worlds/sdk/quad-store";
-import { hashQuads } from "@worlds/sdk/quad-store";
+} from "@wazootech/worlds-sdk/quad-store";
+import { hashQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { ProvenanceOptions } from "@/cloudflare/d1-client-base-options.ts";
 import { DEFAULT_D1_MATCH_PAGE_SIZE } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 import { matchD1Pages } from "@/cloudflare/rdfjs-store/d1-rdfjs-store-read.ts";

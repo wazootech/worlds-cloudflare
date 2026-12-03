@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ProvenanceQueryResult } from "@worlds/sdk/quad-store";
-import { hashQuad } from "@worlds/sdk/quad-store";
-import { RdfjsQuadStore } from "@worlds/sdk/rdfjs";
+import type { ProvenanceQueryResult } from "@wazootech/worlds-sdk/quad-store";
+import { hashQuad } from "@wazootech/worlds-sdk/quad-store";
+import { RdfjsQuadStore } from "@wazootech/worlds-sdk/rdfjs";
 import { purgeWorld } from "@/cloudflare/purge-world.ts";
 import { rejected } from "../../../test/thrown.ts";
 import { PROVENANCE_IDS_PER_STATEMENT } from "./d1-provenance-sql.ts";

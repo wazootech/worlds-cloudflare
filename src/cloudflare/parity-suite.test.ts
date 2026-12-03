@@ -1,5 +1,5 @@
 /**
- * Parity suite for @worlds/cloudflare (workspace#59, #66, #72) — keeps the
+ * Parity suite for @wazootech/worlds-cloudflare (workspace#59, #66, #72) — keeps the
  * D1 backend continuously validated against the shared in-memory reference.
  *
  * Runs the shared fixture corpus with reference = createMemoryWorldsSdk (the
@@ -21,8 +21,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createCloudflareWorldsSdk } from "@/cloudflare/mod.ts";
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";
-import { createMemoryWorldsSdk } from "@worlds/sdk/memory";
-import { parityCorpus, runParitySuite } from "@worlds/sdk/testing";
+import { createMemoryWorldsSdk } from "@wazootech/worlds-sdk/memory";
+import { parityCorpus, runParitySuite } from "@wazootech/worlds-sdk/testing";
 
 const CHUNKER_DIVERGENT_FIXTURE = "chunkBoundaryWorld";
 

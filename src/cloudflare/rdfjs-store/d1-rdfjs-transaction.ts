@@ -1,5 +1,5 @@
 import type * as rdfjs from "@rdfjs/types";
-import type { Patch } from "@worlds/sdk/quad-store";
+import type { Patch } from "@wazootech/worlds-sdk/quad-store";
 
 /**
  * D1Transaction is the atomic patch contract a SPARQL update uses to buffer

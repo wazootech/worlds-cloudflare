@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { ReindexRequest } from "@worlds/sdk/search-index";
+import type { ReindexRequest } from "@wazootech/worlds-sdk/search-index";
 import {
   createHybridContext,
   createQuad,

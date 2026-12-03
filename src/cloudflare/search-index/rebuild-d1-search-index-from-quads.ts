@@ -1,4 +1,4 @@
-import { rebuildSqlSearchIndex } from "@worlds/sqlite/sql-core";
+import { rebuildSqlSearchIndex } from "@wazootech/worlds-sqlite/sql-core";
 import { effectiveLookupChunkSize } from "@/cloudflare/d1/d1-batch-executor.ts";
 import { createD1CommitDialect } from "@/cloudflare/commit/d1-commit-dialect.ts";
 import { createD1CommitDriver } from "@/cloudflare/commit/d1-commit-driver.ts";

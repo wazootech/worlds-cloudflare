@@ -1,7 +1,7 @@
-import type { QuadFilter } from "@worlds/sdk/quad-store";
-import type { TextSplitterInterface } from "@worlds/sdk/search-index/quad-chunker";
-import type { SqlProjectionOptions } from "@worlds/sqlite/sql-core";
-import { buildChunkFtsValue } from "@worlds/sqlite/sql-core";
+import type { QuadFilter } from "@wazootech/worlds-sdk/quad-store";
+import type { TextSplitterInterface } from "@wazootech/worlds-sdk/search-index/quad-chunker";
+import type { SqlProjectionOptions } from "@wazootech/worlds-sqlite/sql-core";
+import { buildChunkFtsValue } from "@wazootech/worlds-sqlite/sql-core";
 import type { D1ClientBaseOptions } from "@/cloudflare/d1-client-base-options.ts";
 import type { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
 import type { D1SearchQueryBuilder } from "./d1-search-query-builder.ts";

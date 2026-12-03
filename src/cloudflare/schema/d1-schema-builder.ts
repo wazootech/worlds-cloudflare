@@ -1,4 +1,4 @@
-import { buildChunksQuadIdIndex } from "@worlds/sqlite/sql-core";
+import { buildChunksQuadIdIndex } from "@wazootech/worlds-sqlite/sql-core";
 import { buildProvenanceTable } from "@/cloudflare/provenance/d1-provenance-sql.ts";
 import { validateWorldId } from "@/cloudflare/validate-world-id.ts";
 

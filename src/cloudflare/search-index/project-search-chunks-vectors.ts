@@ -1,4 +1,4 @@
-import { buildSearchResultId } from "@worlds/sqlite/sql-core";
+import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import type { VectorSearchEntry } from "./vector-search/mod.ts";
 import {
   emptyVectorSyncReport,

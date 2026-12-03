@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Quad } from "@rdfjs/types";
-import type { ImportMode } from "@worlds/sdk/quad-store";
+import type { ImportMode } from "@wazootech/worlds-sdk/quad-store";
 import { rejected } from "../../../test/thrown.ts";
 import {
   disagreements,

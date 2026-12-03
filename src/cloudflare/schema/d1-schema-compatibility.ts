@@ -255,7 +255,7 @@ export async function assertD1SchemaCompatible(
       .map((issue) => `${issue.table}: ${issue.detail}`)
       .join(", ");
     throw new Error(
-      `D1 schema is incompatible with @worlds/cloudflare: ${issues}. ` +
+      `D1 schema is incompatible with @wazootech/worlds-cloudflare: ${issues}. ` +
         `Automatic schema creation is not an in-place migration. Apply the ` +
         `documented clean reset before serving traffic (a missing quads.derived ` +
         `column, needed only for inference, is added by ` +

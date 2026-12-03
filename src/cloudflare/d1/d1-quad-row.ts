@@ -1,7 +1,7 @@
 import type * as rdfjs from "@rdfjs/types";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
-import { toRdfjsTerm } from "@worlds/sdk/quad-store";
-import { hashQuads } from "@worlds/sdk/quad-store";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
+import { toRdfjsTerm } from "@wazootech/worlds-sdk/quad-store";
+import { hashQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { InsertQuadRow } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 
 const { quad } = DataFactory;

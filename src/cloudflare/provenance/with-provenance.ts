@@ -1,4 +1,4 @@
-import type { SqlDialect } from "@worlds/sqlite/sql-core";
+import type { SqlDialect } from "@wazootech/worlds-sqlite/sql-core";
 import type { D1Statement } from "@/cloudflare/d1/d1-connection-driver.ts";
 import type { D1ProvenancePlan } from "./plan-d1-provenance.ts";
 

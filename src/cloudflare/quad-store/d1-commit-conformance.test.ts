@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { rejected } from "../../../test/thrown.ts";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
-import type { Patch, TransactionContext } from "@worlds/sdk/quad-store";
-import { runCommitConformanceSuite } from "@worlds/sdk/testing";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
+import type {
+  Patch,
+  TransactionContext,
+} from "@wazootech/worlds-sdk/quad-store";
+import { runCommitConformanceSuite } from "@wazootech/worlds-sdk/testing";
 import type {
   CommitConformanceContract,
   CommitConformanceCreateOptions,
   CommitConformanceSubject,
-} from "@worlds/sdk/testing";
-import { FakeEmbeddingService } from "@worlds/sdk/search-index/embedding-service";
+} from "@wazootech/worlds-sdk/testing";
+import { FakeEmbeddingService } from "@wazootech/worlds-sdk/search-index/embedding-service";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { D1QuadStore } from "./mod.ts";
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";

@@ -1,6 +1,6 @@
 import type * as rdfjs from "@rdfjs/types";
-import { Reasoner } from "@wazoo/reasoner";
-import type { Inconsistency } from "@wazoo/reasoner";
+import { Reasoner } from "@wazootech/reasoner";
+import type { Inconsistency } from "@wazootech/reasoner";
 
 /** InferencePlanInput describes one patch against a world's asserted quads. */
 export interface InferencePlanInput {

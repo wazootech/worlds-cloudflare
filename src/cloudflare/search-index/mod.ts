@@ -3,8 +3,8 @@ export * from "./cloudflare-search-index.ts";
 export {
   buildChunkFtsValue,
   buildSearchResultId,
-} from "@worlds/sqlite/sql-core";
-export type { BuildSearchResultIdOptions } from "@worlds/sqlite/sql-core";
+} from "@wazootech/worlds-sqlite/sql-core";
+export type { BuildSearchResultIdOptions } from "@wazootech/worlds-sqlite/sql-core";
 export * from "./d1-search-index-projector.ts";
 export * from "./rebuild-d1-search-index-from-quads.ts";
 export type { ProjectSearchChunksOptions } from "./project-search-chunks-options.ts";

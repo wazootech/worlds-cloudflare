@@ -1,7 +1,7 @@
-import type { QuadFilter } from "@worlds/sdk/quad-store";
-import type { SearchIndexOnImport } from "@worlds/sdk/search-index";
-import type { EmbeddingService } from "@worlds/sdk/search-index/embedding-service";
-import type { TextSplitterInterface } from "@worlds/sdk/search-index/quad-chunker";
+import type { QuadFilter } from "@wazootech/worlds-sdk/quad-store";
+import type { SearchIndexOnImport } from "@wazootech/worlds-sdk/search-index";
+import type { EmbeddingService } from "@wazootech/worlds-sdk/search-index/embedding-service";
+import type { TextSplitterInterface } from "@wazootech/worlds-sdk/search-index/quad-chunker";
 
 /**
  * InferenceOptions turns on OWL 2 RL materialization for one world. Off by

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createCloudflareWorldsSdk } from "./create-cloudflare-sdk.ts";
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";
-import type { WorldsSdkInterface } from "@worlds/sdk";
+import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
 
 const NQUADS = "application/n-quads";
 

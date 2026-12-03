@@ -1,5 +1,5 @@
-import type { SqlDialect } from "@worlds/sqlite/sql-core";
-import type { EmbeddedChunk } from "@worlds/sdk/search-index/quad-chunker";
+import type { SqlDialect } from "@wazootech/worlds-sqlite/sql-core";
+import type { EmbeddedChunk } from "@wazootech/worlds-sdk/search-index/quad-chunker";
 import type { D1Statement } from "@/cloudflare/d1/d1-connection-driver.ts";
 import { buildInsertRow } from "@/cloudflare/d1/d1-quad-row.ts";
 import {

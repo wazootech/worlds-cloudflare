@@ -1,4 +1,4 @@
-import type { ProvenanceRecordType } from "@worlds/sdk/quad-store";
+import type { ProvenanceRecordType } from "@wazootech/worlds-sdk/quad-store";
 import type { D1Statement } from "@/cloudflare/d1/d1-connection-driver.ts";
 
 /**

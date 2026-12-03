@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
-import { DERIVED_GRAPH } from "@wazoo/reasoner";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
+import { DERIVED_GRAPH } from "@wazootech/reasoner";
 import { planInference, quadKey } from "./inference-planner.ts";
 
 const { namedNode, quad, defaultGraph } = DataFactory;

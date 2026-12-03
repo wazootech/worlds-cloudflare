@@ -1,10 +1,10 @@
-import type { SearchRequest } from "@worlds/sdk/search-index";
+import type { SearchRequest } from "@wazootech/worlds-sdk/search-index";
 import {
   generatePlaceholders,
   RRF_FUSION_K,
   sanitizeFtsQuery,
-} from "@worlds/sqlite/sql-core";
-import type { SqlStatement } from "@worlds/sqlite/sql-core";
+} from "@wazootech/worlds-sqlite/sql-core";
+import type { SqlStatement } from "@wazootech/worlds-sqlite/sql-core";
 import { buildD1KeywordSearchStatement } from "./d1-search-query-sql.ts";
 
 export { sanitizeFtsQuery };
@@ -12,7 +12,7 @@ export { sanitizeFtsQuery };
 /**
  * RRF_REFERENCE_CONSTANT is the reciprocal-rank constant used by both backends
  * (k = 60), kept as a compatibility alias for sql-core's RRF_FUSION_K.
- * @deprecated Import RRF_FUSION_K from @worlds/sqlite/sql-core instead.
+ * @deprecated Import RRF_FUSION_K from @wazootech/worlds-sqlite/sql-core instead.
  */
 export const RRF_REFERENCE_CONSTANT = RRF_FUSION_K;
 
