@@ -4,6 +4,7 @@ import type {
   SparqlResponse,
 } from "@wazootech/worlds-sdk/sparql-engine";
 import { WazooSparqlEngine } from "@wazootech/sparql-engine";
+import { createPatternCompiler } from "@/cloudflare/patterns/mod.ts";
 import type { D1QuadStore } from "@/cloudflare/quad-store/mod.ts";
 import type { D1RdfjsStore } from "@/cloudflare/rdfjs-store/mod.ts";
 
@@ -20,6 +21,7 @@ export interface ProvenanceSparqlEngineOptions {
  * running at the same time cannot take each other's writer.
  */
 export class ProvenanceSparqlEngine implements SparqlEngineInterface {
+  private readonly compilePattern = createPatternCompiler();
   private readonly shared: WazooSparqlEngine;
 
   public constructor(private readonly options: ProvenanceSparqlEngineOptions) {
@@ -38,6 +40,7 @@ export class ProvenanceSparqlEngine implements SparqlEngineInterface {
     const { store, quadStore } = this.options;
     return new WazooSparqlEngine({
       store,
+      compilePattern: this.compilePattern,
       createTransaction: () =>
         quadStore.createTransaction(provenance && { provenance }),
     });

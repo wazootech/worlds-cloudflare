@@ -27,6 +27,7 @@ export default defineConfig({
       "@wazootech/sparql-engine",
       "@wazootech/worlds-sdk",
       "@wazootech/worlds-sqlite",
+      "re2js",
     ],
   },
 });

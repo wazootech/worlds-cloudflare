@@ -264,6 +264,17 @@ const { results } = await sdk.provenance({ subject });
 - **Deletion.** `purgeWorld` removes a world's records. A replace import keeps
   them.
 
+## Patterns in SPARQL
+
+`REGEX` and `REPLACE` take patterns written like JavaScript's regular expressions.
+They run on [`re2js`](https://www.npmjs.com/package/re2js), so the time a match
+takes follows the length of the text.
+
+- Look-ahead, look-behind, back-references and very large patterns are not
+  supported. A query that uses one fails with an error that names the pattern.
+- `\s` matches a space, tab or line break, and not a non-breaking space. An emoji
+  counts as one character.
+
 ## Install
 
 ```sh

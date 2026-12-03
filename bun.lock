@@ -9,9 +9,10 @@
         "@langchain/textsplitters": "^1.0.1",
         "@rdfjs/types": "^2.0.1",
         "@wazootech/reasoner": "^0.4.4",
-        "@wazootech/sparql-engine": "^0.5.8",
+        "@wazootech/sparql-engine": "^0.5.11",
         "@wazootech/worlds-sdk": "^0.11.3",
         "@wazootech/worlds-sqlite": "^0.8.4",
+        "re2js": "2.10.0",
       },
       "devDependencies": {
         "@types/node": "24.19.2",
@@ -286,7 +287,7 @@
 
     "@wazootech/reasoner": ["@wazootech/reasoner@0.4.4", "", { "dependencies": { "@rdfjs/types": "^2.0.1", "@wazootech/sparql-engine": "^0.5.8" } }, "sha512-bUG5zPvNMdAXCGqusUwuaG+eeo5G8hk0EAP0XZ2uc0xMAR/W3/Na+y27+zKSACo6Dh40XzKeSizIJN12TvjxTw=="],
 
-    "@wazootech/sparql-engine": ["@wazootech/sparql-engine@0.5.8", "", { "dependencies": { "@rdfjs/types": "^2.0.1" } }, "sha512-PhEsUt6be7O0mciO9y0ZwXbF6adtoeLFl6nKScfBWXIGTdp+0LRFlAeP/rDDPyV/ik5HF3ZAm0sV1iOC7SqPYw=="],
+    "@wazootech/sparql-engine": ["@wazootech/sparql-engine@0.5.11", "", { "dependencies": { "@rdfjs/types": "^2.0.1" } }, "sha512-9MxOrn+aQQlLXcv+c6ph7TlraSOkZZ6cdZnmjy/eU88WIGtHHsSdGMCsGOqdI1aX22NRR+Mcsc7kBkTm14DZMQ=="],
 
     "@wazootech/worlds-client": ["@wazootech/worlds-client@0.8.2", "", {}, "sha512-BaWRyr0Safdz7b7jwNVsuGvOUWNyZTFUBbHC0RHLtGlspw0HPq0vywwcqD/AvJLsi25AGt1XB9kilziLpcfVCQ=="],
 
@@ -449,6 +450,8 @@
     "process": ["process@0.11.10", "", {}, "sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A=="],
 
     "quansync": ["quansync@1.0.0", "", {}, "sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA=="],
+
+    "re2js": ["re2js@2.10.0", "", {}, "sha512-/P6FNnLbHjXJMRF1dPoZoVTyHvFcuVhbDpzml9DPMlbeErYlZ18GueAaG9GhYhAm/9AN7i7Y6crmDrLX0DeJ4Q=="],
 
     "readable-stream": ["readable-stream@4.8.0", "", { "dependencies": { "abort-controller": "^3.0.0", "buffer": "^6.0.3", "events": "^3.3.0", "process": "^0.11.10", "string_decoder": "^1.3.0" } }, "sha512-2jhTTU3Eilp/2DMT71gbcoqC35eQHasMJH0RHkYxwlxIv3+FR6Y5xAFZIwEGLxKkjZYEFlsiMNIdwUqjK2lLHQ=="],
 
