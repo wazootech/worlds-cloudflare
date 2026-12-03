@@ -67,6 +67,9 @@ export default {
     "!src/**/fake-vector-search-index.ts",
   ],
   concurrency: 4,
+  // Stryker times the tests alone, then runs four at once, which is slower. With the
+  // usual limit (1.5 times), tests that were only slow counted as caught.
+  timeoutFactor: 5,
   reporters: ["clear-text", "html", "json"],
   thresholds: { break: null },
 };
