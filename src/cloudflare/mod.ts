@@ -30,6 +30,7 @@ export * from "./search-index/mod.ts";
 export type {
   InferenceOptions,
   ProvenanceOptions,
+  ShaclOptions,
 } from "./d1-client-base-options.ts";
 export * from "./provenance/mod.ts";
 export { InferenceSizeGuardError } from "./inference/load-asserted-quads.ts";

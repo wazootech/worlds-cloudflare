@@ -59,6 +59,7 @@
       "PurgeWorldResult",
       "ReadProjectSearchChunksOptions",
       "RebuildD1SearchIndexFromQuadsResult",
+      "ShaclOptions",
       "VectorSyncReport"
     ]
   },
