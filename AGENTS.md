@@ -12,6 +12,13 @@ this repo's specifics:
   (`tsc`), `bun test`. Code and tests are Node-compatible (`node:test`,
   `node:assert/strict`, `node:*` APIs); the suite also passed on Deno before the
   cutover (#104), but nothing in CI runs it there now.
+- `bun run mutation` finds gaps in the tests: Stryker changes the code in small ways
+  and lists every change that no test notices. It runs each week
+  ([`mutation.yml`](.github/workflows/mutation.yml)) and only reports. Locally, run
+  one file, with its area from `stryker.config.mjs`:
+  `MUTATION_AREA=inference bun run mutation --mutate src/cloudflare/inference/load-asserted-quads.ts`.
+  Some survivors behave the same as the original, so don't write a test just to raise
+  the score.
 - Install with `bun install --frozen-lockfile --ignore-scripts`.
 - Type checking is strict; do not weaken it.
 - The single `typescript/no-explicit-any` override for
