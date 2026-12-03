@@ -9,7 +9,7 @@
         "@langchain/textsplitters": "^1.0.1",
         "@rdfjs/types": "^2.0.1",
         "@wazootech/reasoner": "^0.4.4",
-        "@wazootech/sparql-engine": "^0.5.8",
+        "@wazootech/sparql-engine": "^0.5.11",
         "@wazootech/worlds-sdk": "^0.11.3",
         "@wazootech/worlds-sqlite": "^0.8.4",
         "re2js": "2.10.0",
@@ -287,7 +287,7 @@
 
     "@wazootech/reasoner": ["@wazootech/reasoner@0.4.4", "", { "dependencies": { "@rdfjs/types": "^2.0.1", "@wazootech/sparql-engine": "^0.5.8" } }, "sha512-bUG5zPvNMdAXCGqusUwuaG+eeo5G8hk0EAP0XZ2uc0xMAR/W3/Na+y27+zKSACo6Dh40XzKeSizIJN12TvjxTw=="],
 
-    "@wazootech/sparql-engine": ["@wazootech/sparql-engine@0.5.8", "", { "dependencies": { "@rdfjs/types": "^2.0.1" } }, "sha512-PhEsUt6be7O0mciO9y0ZwXbF6adtoeLFl6nKScfBWXIGTdp+0LRFlAeP/rDDPyV/ik5HF3ZAm0sV1iOC7SqPYw=="],
+    "@wazootech/sparql-engine": ["@wazootech/sparql-engine@0.5.11", "", { "dependencies": { "@rdfjs/types": "^2.0.1" } }, "sha512-9MxOrn+aQQlLXcv+c6ph7TlraSOkZZ6cdZnmjy/eU88WIGtHHsSdGMCsGOqdI1aX22NRR+Mcsc7kBkTm14DZMQ=="],
 
     "@wazootech/worlds-client": ["@wazootech/worlds-client@0.8.2", "", {}, "sha512-BaWRyr0Safdz7b7jwNVsuGvOUWNyZTFUBbHC0RHLtGlspw0HPq0vywwcqD/AvJLsi25AGt1XB9kilziLpcfVCQ=="],
 
