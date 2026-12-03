@@ -10,6 +10,7 @@ import { DEFAULT_D1_MATCH_PAGE_SIZE } from "@/cloudflare/quad-store/d1-quad-quer
 import type { D1QuadStoreOptions } from "@/cloudflare/quad-store/d1-quad-store.ts";
 import { planD1Provenance } from "@/cloudflare/provenance/plan-d1-provenance.ts";
 import { withProvenance } from "@/cloudflare/provenance/with-provenance.ts";
+import { checkD1Patch } from "@/cloudflare/shacl/check-d1-patch.ts";
 import { isFullRebuild } from "@/cloudflare/search-index/project-search-chunks-options.ts";
 import { createD1CommitDialect } from "./d1-commit-dialect.ts";
 import { createD1CommitDriver } from "./d1-commit-driver.ts";
@@ -20,7 +21,8 @@ import { planD1DerivedChanges } from "./d1-derived-changes.ts";
  * (`commitSqlPatch`). D1 batches are not atomic with the outside-D1 Vectorize
  * index, which the platform forces: vectors sync after the D1 write lands, and
  * a failure there is logged drift that a reindex repairs. An embedding failure
- * throws before anything is written, so the caller can retry. Imports project
+ * throws before anything is written, so the caller can retry. So does a SHACL
+ * violation. Imports project
  * chunks during the commit (`searchIndexOnImport` defaults to the shared
  * `"incremental"`); `"deferred"` stays available as an option.
  */
@@ -45,6 +47,7 @@ export async function commitD1Patch(
         driverOptions,
       )
     : undefined;
+  await checkD1Patch(patch, context, options, derived);
   const provenance = options.provenance?.enabled
     ? await planD1Provenance(patch, context, driverOptions)
     : undefined;

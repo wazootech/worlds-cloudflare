@@ -45,6 +45,21 @@ export interface ProvenanceOptions {
 }
 
 /**
+ * ShaclOptions controls how writes are checked against the world's SHACL shapes,
+ * which are the quads in `https://wazoo.dev/ns/worlds#shapes`.
+ */
+export interface ShaclOptions {
+  /** enabled set to false stores every write unchecked. Checking is on by default. */
+  enabled?: boolean;
+
+  /**
+   * maxCheckedFacts is how many stored quads one check may read (default 50000). A
+   * write that needs more fails with `ShaclLimitError`.
+   */
+  maxCheckedFacts?: number;
+}
+
+/**
  * D1ClientBaseOptions lists configuration shared by quad index Cloudflare D1 client factories.
  */
 export interface D1ClientBaseOptions extends QuadFilter {
@@ -94,4 +109,10 @@ export interface D1ClientBaseOptions extends QuadFilter {
    * world: a commit made without it leaves a gap.
    */
   provenance?: ProvenanceOptions;
+
+  /**
+   * shacl controls the check of each write against the world's own shapes. It is on
+   * by default and does nothing for a world without shapes.
+   */
+  shacl?: ShaclOptions;
 }

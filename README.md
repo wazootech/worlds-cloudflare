@@ -225,8 +225,44 @@ const sdk = await createCloudflareWorldsSdk({
   clear and the writes are separate batches, so after a failure run it again.
 - **Inconsistencies.** `backfillInference` returns the reasoner's
   `inconsistencies`; a commit does not report them and they do not block the
-  write. SHACL validation does not exist in this package; if added, it must run
-  after inference.
+  write. SHACL shapes do, and they see inferred quads.
+
+## SHACL shapes
+
+A world can hold its own rules as [SHACL](https://www.w3.org/TR/shacl/) shapes, in
+the named graph `https://wazoo.dev/ns/worlds#shapes`. Imports and SPARQL updates
+that would break them are rejected before anything is written. This is on by
+default and does nothing for a world without shapes.
+
+```ts
+import { ShaclViolationError } from "@wazootech/worlds-sdk/shacl";
+
+try {
+  await sdk.sparql({ query: "INSERT DATA { <urn:bob> a <urn:Person> }" });
+} catch (error) {
+  if (error instanceof ShaclViolationError) console.log(error.violations);
+}
+```
+
+- **What is rejected.** Only new violations, so shapes can be added to data that
+  already breaks them. The rules of
+  [`validateWrite`](https://github.com/wazootech/worlds-sdk-ts/blob/main/ARCHITECTURE.md)
+  apply. Shapes that can't be used are refused with `InvalidShapesError`, and so is
+  a write that leaves more than 10,000 quads of them.
+- **Who can change shapes.** Anyone who can write to the world. A replace import
+  replaces the shapes too.
+- **Opting out.** `shacl: { enabled: false }` stores every write unchecked.
+- **Inference.** With inference on, the quads a write adds or removes by inference
+  are checked with it. Shapes themselves are never inferred.
+- **Cost.** A world without shapes pays one indexed read per commit, and the
+  validator isn't loaded. Otherwise a check reads the shapes and the facts they
+  look at, up to `shacl.maxCheckedFacts` (default 50,000). A write that needs more
+  fails with `ShaclLimitError`.
+- **Simultaneous writes.** D1 has no transaction that could hold both the check and
+  the write. Two valid writes at the same moment can break a shape together.
+- **Not checked.** Writes that go through `D1RdfjsStore` directly.
+- **Existing databases.** Opening a world in a database that worlds share adds the
+  small index `idx_quads_shapes`. No migration is needed.
 
 ## Provenance (opt-in)
 
