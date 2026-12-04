@@ -84,6 +84,10 @@ test("long lists are split over statements, and reading stops past the limit", a
     await source.outgoing({ subjects, limit: 0 });
     assert.deepStrictEqual(statements.length, 1);
 
+    // The first statement finds exactly the limit, so the last one still has to run.
+    const over = await source.outgoing({ subjects, limit: 1 });
+    assert.deepStrictEqual(over.length, 2);
+
     statements.length = 0;
     const long = ["x", "y", "z"].map((end) => ex("l".repeat(250_000) + end));
     await source.outgoing({ subjects: long, limit: 10 });

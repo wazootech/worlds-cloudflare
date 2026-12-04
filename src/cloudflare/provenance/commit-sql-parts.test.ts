@@ -21,5 +21,6 @@ test("provenance: groupLists stays inside D1's parameters, and needs no statemen
     groupLists(items).map((group) => group.length),
     [16, 16, 1],
   );
+  assert.equal(groupLists(items.slice(1)).length, 2);
   assert.deepEqual(groupLists([]), []);
 });

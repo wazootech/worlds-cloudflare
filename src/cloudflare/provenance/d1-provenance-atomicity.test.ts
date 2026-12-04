@@ -105,18 +105,28 @@ for (const [nth, removed] of [
     }));
 }
 
+/** With one statement a batch, the second batch fails before the new facts have records. */
+const PARTIAL = [
+  [1, 1],
+  [BATCH, 1],
+  [BATCH, 2],
+  [BATCH, 3],
+] as const;
+
 test("provenance: a replace that fails partway records the loss of facts from before provenance", async () => {
-  for (let nth = 1; nth <= 3; nth++) {
+  for (const [size, nth] of PARTIAL) {
     await withD1(async (substrate) => {
       const old = await openWorld(substrate, { provenance: undefined });
       await old.sdk.import(importOf(items(0, 4)));
       const { database } = failBatch(substrate.database, nth);
       const { sdk, store } = await openWorld(substrate, {
         database,
-        maxWriteBatchSize: BATCH,
+        maxWriteBatchSize: size,
       });
-      await rejected(() =>
-        sdk.import(importOf(items(2, 10), { mode: "replace" })),
+      await rejected(
+        () => sdk.import(importOf(items(2, 10), { mode: "replace" })),
+        Error,
+        "injected",
       );
       const { rows } = await substrate.connection.execute<{ quad_id: string }>({
         sql: "SELECT quad_id FROM quads",
@@ -127,8 +137,49 @@ test("provenance: a replace that fails partway records the loss of facts from be
       assert.deepEqual(
         records.map(({ type, quadId }) => `${type} ${quadId}`).sort(),
         lost.map((id) => `remove ${id}`).sort(),
-        `failing batch ${nth}`,
+        `failing batch ${nth} of ${size}`,
       );
+    });
+  }
+});
+
+test("provenance: a replace that fails partway in one world changes no records of another", async () => {
+  for (const [size, nth] of PARTIAL) {
+    await withD1(async (substrate) => {
+      const other = await openWorld(substrate, { worldId: "other" });
+      await other.sdk.import(importOf(items(0, 10)));
+      const before = await other.store.list();
+      const worldId = "world";
+      const seeded = await openWorld(substrate, { worldId });
+      await seeded.sdk.import(importOf(items(0, 4)));
+      const { database } = failBatch(substrate.database, nth);
+      const { sdk, store } = await openWorld(substrate, {
+        database,
+        worldId,
+        maxWriteBatchSize: size,
+      });
+      await rejected(
+        () => sdk.import(importOf(items(2, 10), { mode: "replace" })),
+        Error,
+        "injected",
+      );
+      const { rows } = await substrate.connection.execute<{ quad_id: string }>({
+        sql: "SELECT quad_id FROM quads WHERE world_id = ?",
+        args: [worldId],
+      });
+      const left = rows.map((row) => row.quad_id);
+      const had = hashQuads(items(0, 4));
+      const lost = had.filter((id) => !left.includes(id));
+      const records = await store.list();
+      assert.deepEqual(
+        records.map(({ type, quadId }) => `${type} ${quadId}`).sort(),
+        [
+          ...had.map((id) => `write ${id}`),
+          ...lost.map((id) => `remove ${id}`),
+        ].sort(),
+        `failing batch ${nth} of ${size}`,
+      );
+      assert.deepEqual(await other.store.list(), before);
     });
   }
 });
