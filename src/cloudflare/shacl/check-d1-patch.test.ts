@@ -12,6 +12,7 @@ import {
   PERSON_SHAPE,
   withD1,
 } from "./shacl-test-helpers.ts";
+import { SHAPES_GRAPH } from "./shapes-graph.ts";
 
 const ANN = `ex:ann a ex:Person ; ex:name "Ann" .`;
 
@@ -133,7 +134,46 @@ test("the write that makes the shapes too large is refused, and later ones are n
     assert.match(error.message, /at most 10000 quads/);
     await world.addShapes("ex:Big a sh:NodeShape .");
     await world.update(`INSERT DATA { ${ANN} }`);
-    await world.addShapes(shape("Small", 900));
+    // This makes exactly 10,000. Facts don't count, and neither do shapes the write removes.
+    await world.addShapes(shape("Small", 997));
+    await world.update(`INSERT DATA { ex:ann ex:age 4 }`);
+    await world.update(`
+      DELETE { GRAPH <${SHAPES_GRAPH}> { ex:Small sh:targetNode ex:none } }
+      INSERT { GRAPH <${SHAPES_GRAPH}> { ex:Small sh:targetNode ex:nobody } }
+      WHERE {}
+    `);
+  });
+});
+
+test("a world that already holds too many shapes takes no writes", async () => {
+  await withD1(async (d1) => {
+    const world = await openWorld(d1);
+    await d1.connection.execute({
+      sql: `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10001)
+        INSERT INTO quads (quad_id, s, s_type, p, o, o_type, g, g_type)
+        SELECT i, 'urn:' || i, 'NamedNode', 'urn:p', 'urn:o', 'NamedNode', '${SHAPES_GRAPH}', 'NamedNode' FROM n`,
+    });
+    await rejected(
+      () => world.update(`INSERT DATA { ${ANN} }`),
+      InvalidShapesError,
+    );
+    await world.update(
+      `DELETE DATA { GRAPH <${SHAPES_GRAPH}> { <urn:1> <urn:p> <urn:o> } }`,
+    );
+  });
+});
+
+test("the write that brings a world's first shapes is checked against them", async () => {
+  await withD1(async (d1) => {
+    const world = await openWorld(d1);
+    await rejected(
+      () =>
+        world.update(
+          `INSERT DATA { ex:bob a ex:Person . GRAPH <${SHAPES_GRAPH}> { ${PERSON_SHAPE} } }`,
+        ),
+      ShaclViolationError,
+    );
+    assert.deepStrictEqual(await dataRows(d1), []);
   });
 });
 
@@ -202,6 +242,52 @@ test("quads that exclude filters out are not checked", async () => {
       () => world.update(`INSERT DATA { ${ANN} }`),
       ShaclViolationError,
     );
+  });
+});
+
+test("a delete that exclude filters out is not checked", async () => {
+  await withD1(async (d1) => {
+    const world = await openWorld(d1);
+    await world.addShapes(PERSON_SHAPE);
+    await world.update(`INSERT DATA { ${ANN} }`);
+    const nameless = await openWorld(d1, {
+      exclude: { predicates: ["http://example.org/name"] },
+    });
+    await nameless.update(`DELETE DATA { ex:ann ex:name "Ann" }`);
+    assert.deepStrictEqual((await dataRows(d1)).length, 2);
+  });
+});
+
+test("a database from before inference still takes checked writes", async () => {
+  await withD1(async (d1) => {
+    await openWorld(d1);
+    await d1.connection.execute({
+      sql: "ALTER TABLE quads DROP COLUMN derived",
+    });
+    const world = await openWorld(d1);
+    await world.addShapes(PERSON_SHAPE);
+    await world.update(`INSERT DATA { ${ANN} }`);
+    await rejected(
+      () => world.update(`INSERT DATA { ex:bob a ex:Person }`),
+      ShaclViolationError,
+    );
+  });
+});
+
+test("what is inferred from shapes is not a shape", async () => {
+  await withD1(async (d1) => {
+    const world = await openWorld(d1, { inference: { enabled: true } });
+    // Inference turns ex:atLeast into sh:minCount, which would require a nickname.
+    await world.update(`INSERT DATA {
+      ex:bob a ex:Person .
+      GRAPH <${SHAPES_GRAPH}> {
+        ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
+          sh:property ex:Nickname .
+        ex:Nickname sh:path ex:nickname ; ex:atLeast 1 .
+        ex:atLeast rdfs:subPropertyOf sh:minCount .
+      }
+    }`);
+    await world.update(`INSERT DATA { ex:cat a ex:Person }`);
   });
 });
 
