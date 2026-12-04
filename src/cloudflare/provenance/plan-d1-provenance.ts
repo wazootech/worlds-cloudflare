@@ -7,107 +7,96 @@ import type {
 import {
   isReplaceImportCommit,
   preparePatch,
+  selectNovelQuads,
 } from "@wazootech/worlds-sdk/quad-store";
+import type { D1CommitDriver } from "@/cloudflare/commit/d1-commit-driver.ts";
 import type { D1Statement } from "@/cloudflare/d1/d1-connection-driver.ts";
 import {
-  buildDeleteWriteRecords,
-  buildInsertProvenance,
-  type ProvenanceEntry,
-} from "./d1-provenance-sql.ts";
-import {
-  lookupStoredQuads,
-  type ReadStoredQuadsOptions,
-  streamStoredQuads,
-} from "./read-stored-quads.ts";
+  type AddedQuad,
+  buildRemoveRecords,
+  buildWriteRecords,
+} from "./commit-records-sql.ts";
+import type { CommitScope } from "./commit-sql-parts.ts";
+import { buildUndoRecords } from "./undo-records-sql.ts";
 
 /** D1ProvenancePlan is the provenance one commit writes alongside its quads. */
 export interface D1ProvenancePlan {
-  /** removals record the quads the commit takes out of the world. */
-  removals: D1Statement[];
+  /** records write the commit's records. They come before its first delete, because they look at what is stored. */
+  records: D1Statement[];
 
-  /** writes record the quads the commit adds, linked to the ones they correct. */
-  writes: D1Statement[];
+  /** lookupExisting answers the commit with the plan's own lookup, so both agree on the quads it inserts. */
+  lookupExisting: (ids: string[]) => Promise<Set<string>>;
 
-  /** cleanup makes the records true again after a partial write was undone. */
-  cleanup: D1Statement[];
+  /** undo makes the records true again after a partial write; `recorded` says if all of `records` ran. */
+  undo: (recorded: boolean) => D1Statement[];
 }
 
-/** positionKey identifies the statement a quad makes; a correction changes only the object. */
-function positionKey(s: string, p: string, g: string): string {
-  return JSON.stringify([s, p, g]);
+/** PlanD1ProvenanceOptions scopes a plan to one world. */
+export interface PlanD1ProvenanceOptions extends QuadFilter {
+  worldId?: string;
+  inferenceEnabled?: boolean;
 }
 
-function positionOf(quad: rdfjs.Quad): string {
-  return positionKey(
-    quad.subject.value,
-    quad.predicate.value,
-    quad.graph.value,
-  );
+/** positionOf names the statement a quad makes; a correction changes only the object. */
+function positionOf({ subject, predicate, graph }: rdfjs.Quad) {
+  return [subject.value, predicate.value, graph.value] as const;
 }
 
 /**
- * planD1Provenance works out, before anything is written, which quads a commit
- * really adds and removes. A quad the world already holds gets no new record, so
- * importing the same data again neither grows the table nor makes an old quad
- * look newly written. The SDK's in-memory store records every insertion instead.
+ * planD1Provenance builds the statements that record a commit. They decide what
+ * the commit really adds and removes when its batch runs, not now, because
+ * another commit may get in between. A quad the world already holds gets no new
+ * record, so importing the same data again neither grows the table nor makes an
+ * old quad look newly written. The SDK's in-memory store records every insertion
+ * instead.
  */
 export async function planD1Provenance(
   patch: Patch,
   context: TransactionContext | undefined,
-  options: ReadStoredQuadsOptions & QuadFilter,
+  driver: Pick<D1CommitDriver, "lookupExisting">,
+  options: PlanD1ProvenanceOptions,
 ): Promise<D1ProvenancePlan> {
-  const { worldId } = options;
   const replacing = isReplaceImportCommit(context);
   const prepared = preparePatch(patch, options);
+  let existing: Promise<Set<string>> | undefined;
+  const lookupExisting = (ids: string[]) =>
+    (existing ??= driver.lookupExisting(ids));
+  const novel = await selectNovelQuads(prepared, {
+    replacing,
+    lookupExisting,
+  });
   const inserted = new Map(
-    prepared.insertionIds.map((id, i) => [id, prepared.insertions[i]!]),
+    novel.novelQuadIds.map((id, i) => [id, novel.novelInsertions[i]!]),
   );
-  const insertedPositions = new Set([...inserted.values()].map(positionOf));
+  const deleted = new Map(
+    prepared.deletionIds
+      .map((id, i) => [id, prepared.deletions[i]!] as const)
+      .filter(([id]) => !inserted.has(id)),
+  );
+  const key = (quad: rdfjs.Quad) => JSON.stringify(positionOf(quad));
+  const freed = new Set([...deleted.values()].map(key));
+  const filled = new Set([...inserted.values()].map(key));
+  const added = [...inserted].map(([id, quad]): AddedQuad =>
+    replacing || freed.has(key(quad)) ? [id, ...positionOf(quad)] : [id],
+  );
+  const replaceable = [...deleted]
+    .filter(([, quad]) => filled.has(key(quad)))
+    .map(([id]) => id);
 
-  const kept: string[] = [];
-  const removed: ProvenanceEntry[] = [];
-  const supersededAt = new Map<string, string>();
-  const stored = replacing
-    ? streamStoredQuads(options)
-    : lookupStoredQuads([...inserted.keys(), ...prepared.deletionIds], options);
-  for await (const row of stored) {
-    if (inserted.has(row.id)) {
-      kept.push(row.id);
-      continue;
-    }
-    removed.push([row.id]);
-    const position = positionKey(row.s, row.p, row.g);
-    if (insertedPositions.has(position)) supersededAt.set(position, row.id);
-  }
-
-  const keptIds = new Set(kept);
-  const written: ProvenanceEntry[] = [];
-  for (const [id, quad] of inserted) {
-    if (!keptIds.has(id)) {
-      written.push([id, supersededAt.get(positionOf(quad))]);
-    }
-  }
-  // A replace wipes and rewrites what it keeps, so undoing its inserts loses it.
-  const lostByCleanup = replacing ? kept : [];
-  const stamp = {
+  const scope: CommitScope = {
     ...context?.provenance,
     recordedAt: new Date().toISOString(),
+    worldId: options.worldId,
+    inferenceEnabled: options.inferenceEnabled,
   };
+  const ids = [...inserted.keys()];
+  const leaving = replacing ? "world" : [...deleted.keys()];
   return {
-    removals: buildInsertProvenance("remove", removed, stamp, worldId),
-    writes: buildInsertProvenance("write", written, stamp, worldId),
-    cleanup: [
-      ...buildDeleteWriteRecords(
-        written.map(([id]) => id),
-        stamp.recordedAt,
-        worldId,
-      ),
-      ...buildInsertProvenance(
-        "remove",
-        lostByCleanup.map((id): ProvenanceEntry => [id]),
-        stamp,
-        worldId,
-      ),
+    records: [
+      ...buildRemoveRecords(leaving, ids, scope),
+      ...buildWriteRecords(added, replacing ? "world" : replaceable, scope),
     ],
+    lookupExisting,
+    undo: (recorded) => buildUndoRecords(leaving, ids, recorded, scope),
   };
 }

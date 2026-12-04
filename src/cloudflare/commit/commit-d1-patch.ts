@@ -48,8 +48,9 @@ export async function commitD1Patch(
       )
     : undefined;
   await checkD1Patch(patch, context, options, derived);
+  const driver = createD1CommitDriver(driverOptions);
   const provenance = options.provenance?.enabled
-    ? await planD1Provenance(patch, context, driverOptions)
+    ? await planD1Provenance(patch, context, driver, driverOptions)
     : undefined;
   const indexing = planSearchIndexing(options.searchIndexOnImport, context);
   const dialect = createD1CommitDialect({
@@ -62,28 +63,25 @@ export async function commitD1Patch(
     derived,
     onChunkRows: sync?.collect,
   });
-  await commitSqlPatch(
-    patch,
-    context,
-    createD1CommitDriver(driverOptions),
-    provenance ? withProvenance(dialect, provenance) : dialect,
-    {
-      filter: options,
-      searchIndexOnImport: options.searchIndexOnImport,
-      projection: projector?.projection,
-      rebuildPageSize: DEFAULT_D1_MATCH_PAGE_SIZE,
-      afterWrite: async () => {
-        // A wipe deletes the chunk rows whose vector ids were the only record
-        // of what to remove from the vector index (worlds-cloudflare#71 item 3),
-        // so purge. A deferred rebuild purges too: it re-upserts every vector.
-        const purge = indexing.reindexAfterCommit
-          ? isFullRebuild(options)
-          : isReplaceImportCommit(context) && indexing.projectDuringCommit;
-        if (purge) await sync?.purgeWorld();
-        await sync?.flush();
-      },
+  const commit = provenance
+    ? withProvenance(driver, dialect, provenance)
+    : { driver, dialect };
+  await commitSqlPatch(patch, context, commit.driver, commit.dialect, {
+    filter: options,
+    searchIndexOnImport: options.searchIndexOnImport,
+    projection: projector?.projection,
+    rebuildPageSize: DEFAULT_D1_MATCH_PAGE_SIZE,
+    afterWrite: async () => {
+      // A wipe deletes the chunk rows whose vector ids were the only record
+      // of what to remove from the vector index (worlds-cloudflare#71 item 3),
+      // so purge. A deferred rebuild purges too: it re-upserts every vector.
+      const purge = indexing.reindexAfterCommit
+        ? isFullRebuild(options)
+        : isReplaceImportCommit(context) && indexing.projectDuringCommit;
+      if (purge) await sync?.purgeWorld();
+      await sync?.flush();
     },
-  );
+  });
   await sync?.flush();
   sync?.logDrift(indexing.reindexAfterCommit ? "reindex" : "import");
 }

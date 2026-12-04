@@ -66,6 +66,27 @@ export function failBatch(database: D1DatabaseLike, nth: number) {
   return { database: failing, state };
 }
 
+/** holdBatch keeps back the `nth` write batch (from 0) until `release` is called. */
+export function holdBatch(database: D1DatabaseLike, nth = 0) {
+  let release = () => {};
+  let reach = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  const reached = new Promise<void>((resolve) => (reach = resolve));
+  let sent = 0;
+  const holding: D1DatabaseLike = {
+    prepare: (sql) => database.prepare(sql),
+    exec: (sql) => database.exec(sql),
+    batch: async (statements) => {
+      if (sent++ === nth) {
+        reach();
+        await released;
+      }
+      return await database.batch(statements);
+    },
+  };
+  return { database: holding, reached, release };
+}
+
 /**
  * disagreements lists the quads whose latest record contradicts the store: a
  * "write" for a quad that is gone, or a "remove" for one that is there.

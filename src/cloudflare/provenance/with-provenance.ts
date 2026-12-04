@@ -1,32 +1,47 @@
-import type { SqlDialect } from "@wazootech/worlds-sqlite/sql-core";
+import type {
+  SqlCommitDriver,
+  SqlDialect,
+} from "@wazootech/worlds-sqlite/sql-core";
 import type { D1Statement } from "@/cloudflare/d1/d1-connection-driver.ts";
 import type { D1ProvenancePlan } from "./plan-d1-provenance.ts";
 
 /**
- * withProvenance adds a plan's statements to a commit dialect, so they join the
- * commit's own batch: removals before the first delete or wipe, writes after the
- * quads they describe. Create one per commit, like the dialect itself.
+ * withProvenance adds a plan's statements to a commit's driver and dialect, so
+ * they join the commit's own batch, before its first delete or wipe. Create one
+ * per commit, like the dialect itself.
  */
 export function withProvenance(
+  driver: SqlCommitDriver<D1Statement>,
   dialect: SqlDialect<D1Statement>,
   plan: D1ProvenancePlan,
-): SqlDialect<D1Statement> {
-  const pendingRemovals = [...plan.removals];
-  const takeRemovals = () => pendingRemovals.splice(0);
+): {
+  driver: SqlCommitDriver<D1Statement>;
+  dialect: SqlDialect<D1Statement>;
+} {
+  const pending = [...plan.records];
+  const takeRecords = () => pending.splice(0);
+  const last = plan.records.at(-1);
+  let recorded = false;
   return {
-    ...dialect,
-    buildWipe: () => [...takeRemovals(), ...dialect.buildWipe()],
-    buildDeletions: (keys, hashes) => [
-      ...takeRemovals(),
-      ...dialect.buildDeletions(keys, hashes),
-    ],
-    buildInserts: (quads, keys, hashes) => [
-      ...dialect.buildInserts(quads, keys, hashes),
-      ...plan.writes,
-    ],
-    buildCleanup: (keys, hashes) => [
-      ...dialect.buildCleanup(keys, hashes),
-      ...plan.cleanup,
-    ],
+    driver: {
+      ...driver,
+      lookupExisting: plan.lookupExisting,
+      executeBatch: async (statements) => {
+        await driver.executeBatch(statements);
+        recorded ||= last !== undefined && statements.includes(last);
+      },
+    },
+    dialect: {
+      ...dialect,
+      buildWipe: () => [...takeRecords(), ...dialect.buildWipe()],
+      buildDeletions: (keys, hashes) => [
+        ...takeRecords(),
+        ...dialect.buildDeletions(keys, hashes),
+      ],
+      buildCleanup: (keys, hashes) => [
+        ...plan.undo(recorded),
+        ...dialect.buildCleanup(keys, hashes),
+      ],
+    },
   };
 }
