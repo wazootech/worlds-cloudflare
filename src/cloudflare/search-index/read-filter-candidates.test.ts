@@ -4,9 +4,11 @@ import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import type { QuadFilter } from "@wazootech/worlds-sdk/quad-store";
 import { createCloudflareWorldsSdk } from "@/cloudflare/create-cloudflare-sdk.ts";
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";
+import { cosineSimilarity } from "./cosine-similarity.ts";
 import {
   buildFilterCandidatesStatement,
   type FilterScan,
+  filterScans,
 } from "./filter-candidates-sql.ts";
 import {
   MAX_SCANNED_QUADS,
@@ -73,6 +75,10 @@ for (const worldIds of [[undefined], [A, B]]) {
       assert.deepStrictEqual(
         await worlds.read(worldIds[0], { exclude: { subjects: ["urn:s"] } }),
         ["b blank"],
+      );
+      assert.deepStrictEqual(
+        await worlds.read(worldIds[0], { include: { subjects: ["urn:none"] } }),
+        [],
       );
       assert.deepStrictEqual(await worlds.read(worldIds[0], {}), undefined);
     } finally {
@@ -155,4 +161,18 @@ test("a filter can be as long as D1's limit of 100 parameters allows", async () 
   } finally {
     await worlds.d1.dispose();
   }
+});
+
+test("only included criteria are used to find facts", () => {
+  assert.deepStrictEqual(
+    filterScans({ include: { subjects: [], graphs: ["urn:g"] } }),
+    ["graphs", "world"],
+  );
+  assert.deepStrictEqual(filterScans({ exclude: { subjects: ["urn:s"] } }), [
+    "world",
+  ]);
+});
+
+test("a vector of zeros is not similar to anything", () => {
+  assert.deepStrictEqual(cosineSimilarity([0, 0], [1, 2]), 0);
 });
