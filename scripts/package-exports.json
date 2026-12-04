@@ -2,6 +2,7 @@
   ".": {
     "values": [
       "CloudflareSearchIndex",
+      "ConcurrentWriteError",
       "D1ConnectionDriver",
       "D1ProvenanceStore",
       "D1QuadStore",

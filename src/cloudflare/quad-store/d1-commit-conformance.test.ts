@@ -45,6 +45,9 @@ function tag(inner: D1PreparedStatementLike, sql: string): TaggedStatement {
   };
 }
 
+/** VERSION_WRITE starts the statement that counts a write, which changes no facts. */
+const VERSION_WRITE = "INSERT INTO world_versions";
+
 /** CHUNK_INSERT starts the statement that writes a search chunk row. */
 const CHUNK_INSERT = "INSERT INTO chunks";
 
@@ -55,7 +58,7 @@ export interface FailingD1 {
   /** fullRebuilds counts the full search-index rebuilds that started: a first page read of every stored quad. */
   fullRebuilds(): number;
 
-  /** failWriteAfter makes the write batch after `skip` more write batches fail once. A replace wipe never counts. */
+  /** failWriteAfter makes the write batch after `skip` more write batches fail once. A replace wipe and the count of the write itself never do. */
   failWriteAfter(skip: number): void;
 
   /**
@@ -117,8 +120,10 @@ export function failingD1(database: D1DatabaseLike): FailingD1 {
       exec: (sql) => database.exec(sql),
       batch: (statements) => {
         const tagged = statements as TaggedStatement[];
-        const isWipe = tagged.every((s) => WIPE_SQL.has(s.sql));
-        if (!isWipe && skip !== undefined) {
+        const isPrelude = tagged.every(
+          ({ sql }) => WIPE_SQL.has(sql) || sql.startsWith(VERSION_WRITE),
+        );
+        if (!isPrelude && skip !== undefined) {
           if (skip === 0) {
             skip = undefined;
             return Promise.reject(new Error("injected D1 write failure"));
@@ -335,8 +340,9 @@ test("a failed write after the first batch removes the novel quads and their chu
     maxWriteBatchSize: 2,
   });
   try {
-    // Batch 1 (the first quads) succeeds; batch 2 fails; the cleanup removes batch 1.
-    subject.failWriteAfter(1);
+    // Batch 1 counts the write and clears old rows, batch 2 writes the quads, and
+    // batch 3 fails. The cleanup removes what batch 2 wrote.
+    subject.failWriteAfter(2);
     await rejected(
       () => subject.commit({ insertions: [one, two], deletions: [] }),
       Error,

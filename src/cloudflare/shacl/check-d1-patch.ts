@@ -5,12 +5,17 @@ import {
   type Patch,
   type TransactionContext,
 } from "@wazootech/worlds-sdk/quad-store";
+import {
+  readWorldVersion,
+  type WorldCondition,
+} from "@/cloudflare/commit/world-version.ts";
 import type { D1DerivedChanges } from "@/cloudflare/commit/d1-derived-changes.ts";
 import type { D1QuadStoreOptions } from "@/cloudflare/quad-store/d1-quad-store.ts";
 import { quadKey } from "@/cloudflare/inference/inference-planner.ts";
 import {
   createD1ShaclSource,
   MAX_SHAPE_QUADS,
+  readShapes,
 } from "./create-d1-shacl-source.ts";
 import { SHAPES_GRAPH } from "./shapes-graph.ts";
 
@@ -19,24 +24,39 @@ import { SHAPES_GRAPH } from "./shapes-graph.ts";
  * shapes, counting the inferred quads it adds and removes. Call it before
  * anything is written. A world without shapes costs one indexed read, and never
  * loads the validator.
+ *
+ * It returns what must still be true when the commit is written for the check to
+ * count. A replace import relies on nothing that is stored.
  */
 export async function checkD1Patch(
   patch: Patch,
   context: TransactionContext | undefined,
   options: D1QuadStoreOptions,
   derived?: D1DerivedChanges,
-): Promise<void> {
-  if (options.shacl?.enabled === false) return;
+): Promise<WorldCondition | undefined> {
+  if (options.shacl?.enabled === false) return undefined;
   const matches = filterQuads(options);
   const insertions = patch.insertions.filter(matches);
   const deletions = patch.deletions.filter(matches);
-  const source = createD1ShaclSource({
+  const sourceOptions = {
     connection: options.connection,
     worldId: options.worldId,
     inferenceEnabled: options.inference?.enabled === true,
-  });
-  const shapes = isReplaceImportCommit(context) ? [] : await source.shapes();
-  if (shapes.length === 0 && !insertions.some(isShape)) return;
+  };
+  const source = createD1ShaclSource(sourceOptions);
+  const replacing = isReplaceImportCommit(context);
+  const addsShapes = insertions.some(isShape);
+  // A world without shapes has no version to read with them.
+  const before =
+    addsShapes && !replacing
+      ? await readWorldVersion(options.connection, options)
+      : undefined;
+  const { shapes, version = before } = replacing
+    ? { shapes: [] }
+    : await readShapes(sourceOptions);
+  if (shapes.length === 0 && !addsShapes) {
+    return replacing ? undefined : "no shapes";
+  }
 
   const { InvalidShapesError, validateWrite } =
     await import("@wazootech/worlds-sdk/shacl");
@@ -61,6 +81,7 @@ export async function checkD1Patch(
     source: { ...source, shapes: () => Promise.resolve(shapes) },
     maxCheckedFacts: options.shacl?.maxCheckedFacts,
   });
+  return version === undefined ? undefined : { version };
 }
 
 function isShape(quad: rdfjs.Quad): boolean {

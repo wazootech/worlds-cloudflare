@@ -267,11 +267,32 @@ try {
   validator isn't loaded. Otherwise a check reads the shapes and the facts they
   look at, up to `shacl.maxCheckedFacts` (default 50,000). A write that needs more
   fails with `ShaclLimitError`.
-- **Simultaneous writes.** D1 has no transaction that could hold both the check and
-  the write. Two valid writes at the same moment can break a shape together.
 - **Not checked.** Writes that go through `D1RdfjsStore` directly.
 - **Existing databases.** Opening a world in a database that worlds share adds the
   small index `idx_quads_shapes`. No migration is needed.
+
+## Simultaneous writes
+
+SHACL checks and inference read the world before they write, and D1 has no
+transaction that could hold both. So each world's writes are counted in the
+`world_versions` table. If another write got in between, the commit writes nothing
+and is planned again, with the other write in view.
+
+- **Which worlds.** Those with shapes or inference. Other worlds only check that no
+  shapes have appeared, and their writes don't hold each other up.
+- **Giving up.** After 8 attempts the write fails with `ConcurrentWriteError`.
+  Nothing was written, so it can be sent again.
+- **Cost.** One more row written per commit, and one more small read when inference
+  is on or the write adds shapes. Writes sent together to a world with shapes or
+  inference follow one another: 16 at once had a median of 1.2 to 1.9 seconds in a
+  local `worlds-api`, instead of 0.4 to 0.5.
+- **Large commits.** One that doesn't fit in a batch checks only before its first
+  batch. A write between its batches can still break a shape with it or leave an
+  inferred fact wrong.
+- **Not covered.** `backfillInference`, and writes that go through `D1RdfjsStore`
+  directly. Don't write to a world while it is backfilled.
+- **Existing databases.** Opening a world adds the table. No migration is needed.
+  Writes from an older version aren't counted, so update every writer.
 
 ## Provenance (opt-in)
 

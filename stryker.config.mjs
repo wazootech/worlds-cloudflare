@@ -10,6 +10,7 @@ const suites = [
     ["rdfjs-store/", "parity-suite.test.ts", "world-isolation.test.ts"],
   ],
   [`${root}/schema/`, ["schema/", "world-isolation.test.ts"]],
+  [`${root}/commit/`, ["commit/"]],
   [`${root}/provenance/`, ["provenance/"]],
   [`${root}/inference/`, ["inference/"]],
   [`${root}/shacl/`, ["shacl/"]],

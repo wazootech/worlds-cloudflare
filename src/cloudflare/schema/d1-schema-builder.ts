@@ -1,5 +1,6 @@
 import { SHAPES_GRAPH } from "@/cloudflare/shacl/shapes-graph.ts";
 import { buildChunksQuadIdIndex } from "@wazootech/worlds-sqlite/sql-core";
+import { buildWorldVersionsTable } from "@/cloudflare/commit/world-version.ts";
 import { buildProvenanceTable } from "@/cloudflare/provenance/d1-provenance-sql.ts";
 import { validateWorldId } from "@/cloudflare/validate-world-id.ts";
 
@@ -51,12 +52,13 @@ export class D1SchemaBuilder {
 
   /**
    * buildTables returns the idempotent DDL that creates the quads and chunks
-   * tables in dependency order.
+   * tables in dependency order, and the table that counts each world's writes.
    */
   public buildTables(): string[] {
     return [
       this.buildD1QuadsTable(),
       this.buildD1ChunksTable(),
+      buildWorldVersionsTable(),
       ...(this.provenance ? buildProvenanceTable(this.worldId) : []),
     ];
   }

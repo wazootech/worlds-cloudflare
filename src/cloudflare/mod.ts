@@ -34,6 +34,7 @@ export type {
 } from "./d1-client-base-options.ts";
 export * from "./provenance/mod.ts";
 export { InferenceSizeGuardError } from "./inference/load-asserted-quads.ts";
+export { ConcurrentWriteError } from "./commit/retry-on-conflict.ts";
 export { backfillInference } from "./inference/backfill-inference.ts";
 export { purgeWorld } from "./purge-world.ts";
 export type { PurgeWorldOptions, PurgeWorldResult } from "./purge-world.ts";
