@@ -12,6 +12,7 @@ const suites = [
   [`${root}/schema/`, ["schema/", "world-isolation.test.ts"]],
   [`${root}/provenance/`, ["provenance/"]],
   [`${root}/inference/`, ["inference/"]],
+  [`${root}/shacl/`, ["shacl/"]],
   [`${root}/search-index/`, ["search-index/", "world-fts-window.test.ts"]],
   [
     root,
