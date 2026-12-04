@@ -25,9 +25,9 @@ import { applyD1Schema } from "./d1-rdfjs-store-lifecycle.ts";
 import {
   collectQuads,
   countD1Matches,
-  matchD1Pages,
   removeMatchedQuads,
 } from "./d1-rdfjs-store-read.ts";
+import { matchD1Pages } from "./match-d1-pages.ts";
 
 export type { D1Transaction } from "./d1-rdfjs-transaction.ts";
 

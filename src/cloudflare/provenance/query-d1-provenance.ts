@@ -7,7 +7,7 @@ import type {
 import { hashQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { ProvenanceOptions } from "@/cloudflare/d1-client-base-options.ts";
 import { DEFAULT_D1_MATCH_PAGE_SIZE } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
-import { matchD1Pages } from "@/cloudflare/rdfjs-store/d1-rdfjs-store-read.ts";
+import { matchD1Pages } from "@/cloudflare/rdfjs-store/match-d1-pages.ts";
 import { chunk } from "./d1-provenance-sql.ts";
 import {
   D1ProvenanceStore,
