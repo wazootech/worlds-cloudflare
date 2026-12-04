@@ -335,8 +335,9 @@ test("a failed write after the first batch removes the novel quads and their chu
     maxWriteBatchSize: 2,
   });
   try {
-    // Batch 1 (the first quads) succeeds; batch 2 fails; the cleanup removes batch 1.
-    subject.failWriteAfter(1);
+    // Batch 1 counts the write and clears old rows, batch 2 writes the quads, and
+    // batch 3 fails. The cleanup removes what batch 2 wrote.
+    subject.failWriteAfter(2);
     await rejected(
       () => subject.commit({ insertions: [one, two], deletions: [] }),
       Error,

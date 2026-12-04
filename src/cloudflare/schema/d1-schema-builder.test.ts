@@ -66,9 +66,9 @@ test("buildIndexes - returns 7 covering index DDL statements", () => {
   );
 });
 
-test("buildTables - returns quads and chunks DDL in dependency order", () => {
+test("buildTables - returns quads and chunks DDL in dependency order, then world_versions", () => {
   const tables = testSchemaBuilder.buildTables();
-  assert.deepStrictEqual(tables.length, 2);
+  assert.deepStrictEqual(tables.length, 3);
   assert.deepStrictEqual(
     tables[0]!.includes("CREATE TABLE IF NOT EXISTS quads"),
     true,
@@ -77,6 +77,7 @@ test("buildTables - returns quads and chunks DDL in dependency order", () => {
     tables[1]!.includes("CREATE TABLE IF NOT EXISTS chunks"),
     true,
   );
+  assert.match(tables[2]!, /^CREATE TABLE IF NOT EXISTS world_versions /);
 });
 
 test("quads table - 10-column libsql reference shape", () => {

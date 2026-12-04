@@ -33,9 +33,9 @@ export interface PurgeWorldResult {
 /**
  * purgeWorld deletes every derived copy of a world's data: the `quads` rows
  * (asserted and inference-derived alike), the `chunks` rows (whose AFTER
- * DELETE trigger maintains `chunks_fts`), its `provenance` records, and — when a vectorSearch is
- * configured — every vector the index holds for the world
- * (worlds-cloudflare#71 item 6).
+ * DELETE trigger maintains `chunks_fts`), its `provenance` records, the count of
+ * its writes, and — when a vectorSearch is configured — every vector the index
+ * holds for the world (worlds-cloudflare#71 item 6).
  *
  * The D1 statements run as one atomic batch, so the store is either fully
  * purged or untouched. The vector purge runs after the D1 batch commits:
@@ -52,15 +52,17 @@ export async function purgeWorld(
     );
   }
 
-  // Only databases where some world opted in to provenance have the table.
-  const { rows } = await options.connection.execute({
-    sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'provenance'",
+  // Only databases where some world opted in to provenance have its table, and only
+  // those opened since 0.15.11 have world_versions.
+  const { rows } = await options.connection.execute<{ name: string }>({
+    sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('provenance', 'world_versions')",
   });
   await options.connection.batch([
     ...buildWipeAllGraphDataStatements(worldId),
-    ...(rows.length > 0
-      ? [{ sql: "DELETE FROM provenance WHERE world_id = ?", args: [worldId] }]
-      : []),
+    ...rows.map(({ name }) => ({
+      sql: `DELETE FROM ${name} WHERE world_id = ?`,
+      args: [worldId],
+    })),
   ]);
 
   if (!options.vectorSearch) {

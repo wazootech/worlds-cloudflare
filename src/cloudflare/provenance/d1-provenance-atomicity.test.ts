@@ -80,19 +80,22 @@ for (const [name, commit] of Object.entries(COMMITS)) {
   });
 }
 
-// Its records go first, then three deletes of up to 100 quads, two statements a batch.
-for (const [nth, removed] of [
-  [1, 0],
-  [2, 200],
+// The count of the write goes first, then two statements of records, then three
+// deletes of up to 100 quads.
+for (const [size, nth, removed] of [
+  [2, 1, 0],
+  [3, 1, 0],
+  [2, 2, 100],
+  [2, 3, 250],
 ] as const) {
-  test(`provenance: a large delete that fails after removing ${removed} facts records only those`, () =>
+  test(`provenance: a large delete that fails after removing ${removed} facts records only those (batch ${nth} of ${size})`, () =>
     withD1(async (substrate) => {
       const seeded = await openWorld(substrate);
       await seeded.sdk.import(importOf(items(0, 250)));
       const { database } = failBatch(substrate.database, nth);
       const { sdk } = await openWorld(substrate, {
         database,
-        maxWriteBatchSize: 2,
+        maxWriteBatchSize: size,
       });
       await rejected(() =>
         sdk.sparql({
@@ -105,9 +108,9 @@ for (const [nth, removed] of [
     }));
 }
 
-/** With one statement a batch, the second batch fails before the new facts have records. */
+/** With one statement a batch, the third batch fails before the new facts have records. */
 const PARTIAL = [
-  [1, 1],
+  [1, 2],
   [BATCH, 1],
   [BATCH, 2],
   [BATCH, 3],
