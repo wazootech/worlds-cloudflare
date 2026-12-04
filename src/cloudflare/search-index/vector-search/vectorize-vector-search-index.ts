@@ -5,6 +5,7 @@ import type {
   VectorSearchIndex,
   VectorSearchQueryOptions,
 } from "./vector-search-index.ts";
+import { physicalVectorId } from "./physical-vector-id.ts";
 import { VECTORIZE_FILTERABLE_PROPERTY } from "./vectorize-provisioning.ts";
 
 /** RESULT_ID_KEY is the metadata key carrying the contract search-result id. */
@@ -12,6 +13,13 @@ const RESULT_ID_KEY = "result_id";
 
 /** WORLD_ID_KEY is the filterable metadata key that scopes vectors per world. */
 const WORLD_ID_KEY = VECTORIZE_FILTERABLE_PROPERTY;
+
+/**
+ * MAX_IDS_PER_READ is the most ids one `getByIds` call accepts. Cloudflare's
+ * limits page leaves it out; the API rejects more with error 40007, "max id count
+ * is 20".
+ */
+const MAX_IDS_PER_READ = 20;
 
 /**
  * VectorizeVectorSearchIndex implements VectorSearchIndex over a Cloudflare
@@ -36,6 +44,9 @@ const WORLD_ID_KEY = VECTORIZE_FILTERABLE_PROPERTY;
 export class VectorizeVectorSearchIndex implements VectorSearchIndex {
   private readonly worldId: string;
 
+  /** getByIds is missing when the binding cannot read vectors. */
+  public readonly getByIds?: VectorSearchIndex["getByIds"];
+
   public constructor(
     private readonly options: {
       index: VectorizeIndexLike;
@@ -49,6 +60,7 @@ export class VectorizeVectorSearchIndex implements VectorSearchIndex {
       );
     }
     this.worldId = options.worldId;
+    if (options.index.getByIds) this.getByIds = (ids) => this.readByIds(ids);
   }
 
   public async query(
@@ -88,7 +100,7 @@ export class VectorizeVectorSearchIndex implements VectorSearchIndex {
         );
       }
       vectors.push({
-        id: await this.physicalId(entry.id),
+        id: await physicalVectorId(this.worldId, entry.id),
         values: Array.from(entry.vector),
         metadata: {
           ...entry.metadata,
@@ -103,8 +115,24 @@ export class VectorizeVectorSearchIndex implements VectorSearchIndex {
   public async deleteByIds(ids: string[]): Promise<void> {
     if (ids.length === 0) return;
     await this.options.index.deleteByIds(
-      await Promise.all(ids.map((id) => this.physicalId(id))),
+      await Promise.all(ids.map((id) => physicalVectorId(this.worldId, id))),
     );
+  }
+
+  /** readByIds reads vectors with as many calls at once as the ids need. */
+  private async readByIds(ids: string[]) {
+    const resultIds = new Map<string, string>();
+    for (const id of ids)
+      resultIds.set(await physicalVectorId(this.worldId, id), id);
+    const physicalIds = [...resultIds.keys()];
+    const reads = [];
+    for (let at = 0; at < physicalIds.length; at += MAX_IDS_PER_READ) {
+      const page = physicalIds.slice(at, at + MAX_IDS_PER_READ);
+      reads.push(this.options.index.getByIds!(page));
+    }
+    return (await Promise.all(reads))
+      .flat()
+      .map(({ id, values }) => ({ id: resultIds.get(id)!, vector: values }));
   }
 
   public async deleteAll(): Promise<void> {
@@ -124,28 +152,6 @@ export class VectorizeVectorSearchIndex implements VectorSearchIndex {
       filter: { [WORLD_ID_KEY]: this.worldId },
     });
   }
-
-  /**
-   * physicalId namespaces a contract search-result id by world. Vectorize
-   * caps ids at 64 bytes, so the pair is hashed (SHA-256, base64url: 45
-   * characters with the prefix) instead of concatenated.
-   */
-  private async physicalId(resultId: string): Promise<string> {
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(`${this.worldId}\u0000${resultId}`),
-    );
-    return `v.${base64Url(new Uint8Array(digest))}`;
-  }
-}
-
-function base64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
 }
 
 function metadataToRecord(

@@ -3,6 +3,7 @@ import test from "node:test";
 import { rejected, thrown } from "../../../../test/thrown.ts";
 import { VectorizeVectorSearchIndex } from "./vectorize-vector-search-index.ts";
 import type { VectorizeIndexLike } from "./vector-search-index.ts";
+import { LimitedVectorize } from "../exact-filter-test-helpers.ts";
 import { createCloudflareWorldsSdk } from "../../create-cloudflare-sdk.ts";
 
 /**
@@ -111,6 +112,19 @@ test("identical triple text in two worlds does not collide", async () => {
     hits.map((hit) => hit.id),
     [RESULT_ID],
   );
+});
+
+test("reads by id return contract ids and stay in their world", async () => {
+  const index = new LimitedVectorize();
+  const a = new VectorizeVectorSearchIndex({ index, worldId: WORLD_A });
+  const b = new VectorizeVectorSearchIndex({ index, worldId: WORLD_B });
+  await a.upsert([entry()]);
+  const read = await a.getByIds!(["q2.unknown", RESULT_ID]);
+  assert.deepStrictEqual(
+    read.map(({ id, vector }) => [id, vector.length]),
+    [[RESULT_ID, 2]],
+  );
+  assert.deepStrictEqual(await b.getByIds!([RESULT_ID]), []);
 });
 
 test("queries are always world-scoped and return contract ids", async () => {
