@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ProvenanceQueryResult } from "@wazootech/worlds-sdk/quad-store";
-import { hashQuad } from "@wazootech/worlds-sdk/quad-store";
+import { hashQuad, hashQuads } from "@wazootech/worlds-sdk/quad-store";
 import { RdfjsQuadStore } from "@wazootech/worlds-sdk/rdfjs";
 import { purgeWorld } from "@/cloudflare/purge-world.ts";
 import { rejected } from "../../../test/thrown.ts";
-import { PROVENANCE_IDS_PER_STATEMENT } from "./d1-provenance-sql.ts";
+import { MAX_LIST_LENGTH } from "./commit-sql-parts.ts";
 import {
   disagreements,
   EX,
@@ -101,16 +101,23 @@ test("provenance: importing the same data again records nothing", () =>
     assert.equal(first.length, 2);
   }));
 
-test("provenance: an import larger than one statement records every quad", () =>
+test("provenance: a replace too long for one D1 value links every quad", () =>
   withD1(async (substrate) => {
     const { sdk, store } = await openWorld(substrate);
-    const count = PROVENANCE_IDS_PER_STATEMENT + 1;
-    const quads = Array.from({ length: count }, (_, i) =>
-      fact(`item-${i}`, "n", String(i)),
+    // Three bytes a character: one list of them all would be over D1's 2 MB.
+    const long = "\u6f22".repeat(5000);
+    const count = Math.ceil(MAX_LIST_LENGTH / long.length) + 50;
+    const version = (value: string) =>
+      Array.from({ length: count }, (_, i) => fact(`${long}${i}`, "n", value));
+    await sdk.import(importOf(version("old")));
+    await sdk.import(importOf(version("new"), { mode: "replace" }));
+    const replaced = new Map(
+      (await store.list()).map((r) => [r.quadId, r.supersedesQuadId]),
     );
-    await sdk.import(importOf(quads));
-    assert.equal((await store.list()).length, count);
-    await sdk.import(importOf([red], { mode: "replace" }));
+    const old = hashQuads(version("old"));
+    hashQuads(version("new")).forEach((id, i) =>
+      assert.equal(replaced.get(id), old[i]),
+    );
     assert.equal((await store.list({ type: "remove" })).length, count);
     assert.deepEqual(await disagreements(substrate), []);
   }));

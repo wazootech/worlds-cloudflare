@@ -286,9 +286,13 @@ const { results } = await sdk.provenance({ subject });
 - **What is recorded.** Only real changes. Importing quads the world already holds
   adds nothing, where the SDK's in-memory store records every insertion again.
   Quads written before the option was on have no records, and none are made up.
-- **Atomicity.** Records are written in the same D1 batch as their quads. A commit
-  too large for one batch is not atomic, with or without provenance; if it fails
-  partway, its cleanup corrects the records too.
+- **Atomicity.** Records are written in the same D1 batch as their quads, and
+  decided there, so overlapping writes of one fact leave the records that writes
+  one after the other would. A commit too large for one batch is not atomic, with
+  or without provenance. Its records go first, and if it fails partway, its cleanup
+  corrects them. If another write to the same facts runs between its batches, a
+  record can be missing or written twice. If the cleanup fails too, the records can
+  name facts that were never stored.
 - **Writers.** Imports and SPARQL updates both take `provenance`:
   `sdk.sparql({ query, provenance: { writer } })`. Without it they are recorded
   with a time only. Inferred quads have no records. Writes that go
@@ -296,7 +300,7 @@ const { results } = await sdk.provenance({ subject });
   recorded.
 - **Cost.** Measured on miniflare with 1,000 and 10,000 short quads: 2 more rows
   written per new quad (11 instead of 9) and about 230 bytes per record. A
-  replace import also reads the whole world first.
+  replace import also reads the world twice in its batch.
 - **Deletion.** `purgeWorld` removes a world's records. A replace import keeps
   them.
 

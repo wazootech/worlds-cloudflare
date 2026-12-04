@@ -65,20 +65,6 @@ export function buildInsertProvenance(
   }));
 }
 
-/** buildDeleteWriteRecords takes back one commit's write records for quads it could not keep. */
-export function buildDeleteWriteRecords(
-  quadIds: readonly string[],
-  recordedAt: string,
-  worldId?: string,
-): D1Statement[] {
-  return chunk(quadIds).map((group) => ({
-    sql: `DELETE FROM provenance WHERE type = 'write' AND recorded_at = ? AND quad_id IN (SELECT value FROM json_each(?))${
-      worldId ? " AND world_id = ?" : ""
-    }`,
-    args: [recordedAt, JSON.stringify(group), ...(worldId ? [worldId] : [])],
-  }));
-}
-
 /** buildSelectProvenance lists records oldest first, narrowed by quad and type. */
 export function buildSelectProvenance(
   query: { quadId?: string; type?: ProvenanceRecordType },
