@@ -41,7 +41,7 @@ export interface VectorSearchQueryOptions {
 
 /**
  * VectorizeIndexLike is the minimal Vectorize binding surface the hosted
- * seam uses: query (similarity search), upsert, and deleteByIds. Cloudflare's
+ * seam uses: query (similarity search), upsert, deleteByIds, and getByIds. Cloudflare's
  * real `VectorizeIndex` binding satisfies it structurally (like
  * D1DatabaseLike), so tests can also exercise it with call-sites that accept
  * either.
@@ -64,6 +64,15 @@ export interface VectorizeIndexLike {
     }>,
   ): Promise<unknown>;
   deleteByIds(ids: string[]): Promise<unknown>;
+
+  /**
+   * getByIds reads stored vectors, and skips unknown ids. Optional so older
+   * bindings and test doubles stay structurally assignable; without it, every
+   * search filter runs after the index's ranking.
+   */
+  getByIds?(
+    ids: string[],
+  ): Promise<Array<{ id: string; values: ArrayLike<number> }>>;
 
   /**
    * deleteByMetadataFilter deletes every vector whose metadata matches the
@@ -106,6 +115,14 @@ export interface VectorSearchIndex {
 
   /** deleteByIds removes entries by id (best-effort for unknown ids). */
   deleteByIds(ids: string[]): Promise<void>;
+
+  /**
+   * getByIds returns the stored vectors of these entry ids, in any order and
+   * without the unknown ones. Searches use it to score a small filtered set.
+   */
+  getByIds?(
+    ids: string[],
+  ): Promise<Array<{ id: string; vector: ArrayLike<number> }>>;
 
   /**
    * deleteAll removes every vector this index instance owns (worlds-cloudflare#71 item 3).

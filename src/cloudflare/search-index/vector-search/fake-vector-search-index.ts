@@ -1,3 +1,4 @@
+import { cosineSimilarity } from "../cosine-similarity.ts";
 import type {
   VectorSearchEntry,
   VectorSearchHit,
@@ -35,7 +36,7 @@ export class FakeVectorSearchIndex implements VectorSearchIndex {
       ) {
         continue;
       }
-      scored.push({ entry, score: cosine(vector, Array.from(entry.vector)) });
+      scored.push({ entry, score: cosineSimilarity(vector, entry.vector) });
     }
     scored.sort((a, b) => b.score - a.score);
     return Promise.resolve(
@@ -59,6 +60,15 @@ export class FakeVectorSearchIndex implements VectorSearchIndex {
       this.entries.delete(id);
     }
     return Promise.resolve();
+  }
+
+  public getByIds(ids: string[]): Promise<VectorSearchEntry[]> {
+    return Promise.resolve(
+      ids.flatMap((id) => {
+        const entry = this.entries.get(id);
+        return entry ? [entry] : [];
+      }),
+    );
   }
 
   /**
@@ -89,18 +99,4 @@ function hasMatchingFilter(
     if (metadata[key] !== value) return false;
   }
   return true;
-}
-
-function cosine(a: number[], b: number[]): number {
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  const length = Math.min(a.length, b.length);
-  for (let i = 0; i < length; i++) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  if (normA === 0 || normB === 0) return 0;
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }

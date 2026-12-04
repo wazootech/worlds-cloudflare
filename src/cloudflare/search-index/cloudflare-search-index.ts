@@ -10,7 +10,7 @@ import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import type { VectorSearchHit } from "./vector-search/mod.ts";
 import { rebuildD1SearchIndexFromQuads } from "./rebuild-d1-search-index-from-quads.ts";
 import { fuseRankedLists } from "./cloudflare-search-index-fusion.ts";
-import { filterVectorHits } from "./filter-vector-hits.ts";
+import { searchVectors } from "./search-vectors.ts";
 import type {
   CloudflareReindexResponse,
   CloudflareSearchIndexOptions,
@@ -29,8 +29,8 @@ export type {
  * vectorSearch are wired, the query is embedded and the two lists fuse.
  *
  * Ranked semantics come from the reported `mode` — hybrid (both lists),
- * semantic (vector-only), keyword (FTS-only). No JS cosine fallback exists
- * per the cloudflare architecture decision (worlds-sdk-ts#63); any vector
+ * semantic (vector-only), keyword (FTS-only). Only a filter that leaves few
+ * chunks is scored here instead of by the index (see searchVectors); any vector
  * failure degrades gracefully to keyword-only.
  */
 export class CloudflareSearchIndex implements SearchIndexInterface {
@@ -89,32 +89,13 @@ export class CloudflareSearchIndex implements SearchIndexInterface {
     // Vector list (Phase C). Any failure (embedding down, index error) logs
     // and degrades to keyword-only — searches never crash on vector hiccups.
     let vectorHits: VectorSearchHit[] = [];
-    if (this.options.embeddingService && this.options.vectorSearch) {
-      try {
-        const embedded = await this.options.embeddingService.embed([
-          request.query,
-        ]);
-        const queryVector = embedded[0]
-          ? new Float32Array(embedded[0])
-          : undefined;
-        if (queryVector) {
-          const nearest = await this.options.vectorSearch.query(
-            Array.from(queryVector),
-            {
-              topK: candidateCount,
-              ...(this.options.worldId
-                ? { filter: { world_id: this.options.worldId } }
-                : {}),
-            },
-          );
-          vectorHits = filterVectorHits(nearest, request);
-        }
-      } catch (error) {
-        console.warn(
-          "[Search Warning] vector query failed; falling back to keyword-only",
-          error,
-        );
-      }
+    try {
+      vectorHits = await searchVectors(this.options, request, candidateCount);
+    } catch (error) {
+      console.warn(
+        "[Search Warning] vector query failed; falling back to keyword-only",
+        error,
+      );
     }
 
     const { results, mode } = fuseRankedLists(keywordHits, vectorHits);

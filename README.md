@@ -32,6 +32,15 @@ vector query is filtered on it, and vector ids are namespaced per world, so
 identical triple text in two worlds never shares a vector
 ([worlds-cloudflare#41](https://github.com/wazootech/worlds-cloudflare/issues/41)).
 
+**Filters and semantic search.** Vectorize can only filter on `world_id`. When a
+search's `include` and `exclude` leave at most 100 chunks of text, the search
+reads their vectors by id and scores each one, so it finds the nearest of them.
+Otherwise it filters the nearest `candidateCount` chunks of the whole world, and
+can miss matches. It also does that when no criterion finds the facts within
+5,000 quads, or when the `vectorize` binding has no `getByIds`. Keyword matches
+are always filtered first
+([worlds-cloudflare#122](https://github.com/wazootech/worlds-cloudflare/issues/122)).
+
 **Vector sync is reported, not swallowed.** A failed vector upsert or
 stale-vector delete never fails an import (D1 is the source of truth and keyword
 search keeps serving), but it is logged as a structured `[vector-sync]` error
