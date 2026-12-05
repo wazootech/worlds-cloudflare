@@ -99,7 +99,7 @@ export async function backfillOnce(
 }
 
 /** writeBatches puts `first` alone and `rest` in batches that each end with `count`. */
-function writeBatches(
+export function writeBatches(
   first: D1Statement[],
   rest: D1Statement[],
   count: D1Statement,
