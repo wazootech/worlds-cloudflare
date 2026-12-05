@@ -56,7 +56,7 @@ export function buildSelectAssertedQuadsPage(
   }
   args.push(String(Math.max(1, Math.floor(pageOptions.limit))));
   return {
-    sql: `SELECT quad_id AS id, s, s_type, p, o, o_type, o_datatype, o_lang, g, g_type FROM quads WHERE ${conditions.join(
+    sql: `SELECT quad_id AS id, s, s_type, p, o, o_type, o_datatype, o_lang, o_direction, g, g_type FROM quads WHERE ${conditions.join(
       " AND ",
     )} ORDER BY quad_id ASC LIMIT ?`,
     args,
@@ -89,7 +89,7 @@ export function buildMatchQuadsQuery(
   }
 
   return {
-    sql: `SELECT quad_id AS id, s, s_type, p, o, o_type, o_datatype, o_lang, g, g_type FROM quads ${whereClause} ORDER BY quad_id ASC${limitClause}`,
+    sql: `SELECT quad_id AS id, s, s_type, p, o, o_type, o_datatype, o_lang, o_direction, g, g_type FROM quads ${whereClause} ORDER BY quad_id ASC${limitClause}`,
     args,
   };
 }

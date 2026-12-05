@@ -40,8 +40,12 @@ export function buildBulkInsertQuads(
     );
     const hasWorld = rowBatch[0]?.world_id !== undefined;
     const hasDerived = rowBatch[0]?.derived !== undefined;
+    const hasDirection = rowBatch.some((row) => row.o_direction);
     const columnCount =
-      D1_INSERT_QUAD_COLUMN_COUNT + (hasWorld ? 1 : 0) + (hasDerived ? 1 : 0);
+      D1_INSERT_QUAD_COLUMN_COUNT +
+      (hasWorld ? 1 : 0) +
+      (hasDerived ? 1 : 0) +
+      (hasDirection ? 1 : 0);
     const args: (string | null | number)[] = [];
 
     for (const insertQuadRow of rowBatch) {
@@ -58,6 +62,7 @@ export function buildBulkInsertQuads(
         insertQuadRow.g_type,
         ...(hasWorld ? [insertQuadRow.world_id!] : []),
         ...(hasDerived ? [insertQuadRow.derived!] : []),
+        ...(hasDirection ? [insertQuadRow.o_direction || null] : []),
       );
     }
 
@@ -71,7 +76,9 @@ export function buildBulkInsertQuads(
       options.orIgnore ? "IGNORE" : "REPLACE"
     } INTO quads (quad_id, s, s_type, p, o, o_type, o_datatype, o_lang, g, g_type${
       hasWorld ? ", world_id" : ""
-    }${hasDerived ? ", derived" : ""}) VALUES ${rowBatch
+    }${hasDerived ? ", derived" : ""}${
+      hasDirection ? ", o_direction" : ""
+    }) VALUES ${rowBatch
       .map(() => `(${generatePlaceholders(columnCount)})`)
       .join(", ")}`;
     // One copy of the text for all statements that are the same: a commit can

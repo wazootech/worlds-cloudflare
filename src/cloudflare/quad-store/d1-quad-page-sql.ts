@@ -2,14 +2,25 @@ import type { D1QuadPattern } from "./d1-quad-sql-types.ts";
 import { buildD1QuadPatternWhereClause } from "./d1-quad-where-sql.ts";
 
 /** TEXT_COLUMNS hold the text of a quad, which can be any length. */
-const TEXT_COLUMNS = ["s", "p", "o", "o_datatype", "o_lang", "g"];
+const TEXT_COLUMNS = [
+  "s",
+  "p",
+  "o",
+  "o_datatype",
+  "o_lang",
+  "o_direction",
+  "g",
+];
+
+/** NULLABLE_COLUMNS are the text columns a row may leave NULL. */
+const NULLABLE_COLUMNS = new Set(["o_datatype", "o_lang", "o_direction"]);
 
 /**
  * ROW_BYTES is how many bytes of text a row holds. SQLite stores the length of
  * a value before the value, so octet_length does not read the text itself.
  */
 const ROW_BYTES = TEXT_COLUMNS.map((column) =>
-  column === "o_datatype" || column === "o_lang"
+  NULLABLE_COLUMNS.has(column)
     ? `COALESCE(octet_length(${column}), 0)`
     : `octet_length(${column})`,
 ).join(" + ");
@@ -67,7 +78,7 @@ export function buildSelectQuadsById(
   worldId?: string,
 ): { sql: string; args: string[] } {
   return {
-    sql: `SELECT quad_id AS id, s, s_type, p, o, o_type, o_datatype, o_lang, g, g_type FROM json_each(?) AS ids CROSS JOIN quads ON quad_id = ids.value${
+    sql: `SELECT quad_id AS id, s, s_type, p, o, o_type, o_datatype, o_lang, o_direction, g, g_type FROM json_each(?) AS ids CROSS JOIN quads ON quad_id = ids.value${
       worldId ? " AND world_id = ?" : ""
     }`,
     args: [JSON.stringify(quadIds), ...(worldId ? [worldId] : [])],

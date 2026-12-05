@@ -49,6 +49,13 @@ export interface InsertQuadRow {
 
   o_lang?: string | null;
 
+  /**
+   * o_direction is a literal's base direction ("ltr" or "rtl"). Rows without
+   * one leave the column out of the INSERT, so their SQL is what it was before
+   * the column existed.
+   */
+  o_direction?: string | null;
+
   world_id?: string;
 
   /**
