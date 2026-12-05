@@ -53,6 +53,7 @@
       "D1SearchQueryBuilderOptions",
       "D1Statement",
       "D1Transaction",
+      "InferenceLimits",
       "InferenceOptions",
       "ProjectSearchChunksOptions",
       "ProvenanceOptions",

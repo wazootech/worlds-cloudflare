@@ -21,11 +21,34 @@ export interface InferenceOptions {
   graphs?: "per-graph" | "union";
 
   /**
-   * maxAssertedQuads is the size guard (default 100000). Each commit rebuilds
-   * the reasoner from the world's asserted quads, so a commit that would
-   * exceed it fails before writing instead of exhausting the isolate.
+   * maxAssertedQuads is how many asserted quads the world may hold (default
+   * 8000). Each commit reasons over all of them. A commit that would exceed this
+   * or a limit below fails with `InferenceSizeGuardError` before writing anything.
    */
   maxAssertedQuads?: number;
+
+  /** maxAssertedBytes is how many bytes of UTF-8 those quads may have (default 2000000). */
+  maxAssertedBytes?: number;
+
+  /**
+   * maxDerivedQuads is how many quads the reasoner may infer (default 45000). What
+   * it infers only for its own use counts too, so a world can reach this with fewer
+   * inferred rows.
+   */
+  maxDerivedQuads?: number;
+
+  /**
+   * maxDerivedSize is how many characters the inferred quads may have (default
+   * 3000000), counting a term each time it is repeated.
+   */
+  maxDerivedSize?: number;
+
+  /**
+   * maxWork is how many steps one commit may reason for (default 4000000; three times
+   * that when it deletes, since it then reasons over the world before and after). A
+   * step takes less than a microsecond.
+   */
+  maxWork?: number;
 }
 
 /**

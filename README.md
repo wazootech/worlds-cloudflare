@@ -205,8 +205,8 @@ const sdk = await createCloudflareWorldsSdk({
   Inferred quads are visible to SPARQL and export like any other. They are not
   chunked for search on commit.
 - **Write path.** Each commit loads the world's asserted quads, rebuilds a
-  `Reasoner`, then uses `retract` for deletions and `extend` for insertions to
-  get exactly the inferred rows to remove and add. Removal only ever deletes
+  `Reasoner`, then uses `update` to get exactly the inferred rows to remove and
+  add, including those that only move to another graph. Removal only ever deletes
   `derived = 1` rows. Retracting an asserted quad that is still entailed keeps
   it as a derived row.
 - **Named graphs.** Default `"per-graph"`: entailment sees every graph; an
@@ -214,11 +214,33 @@ const sdk = await createCloudflareWorldsSdk({
   `https://wazoo.dev/ns/reasoner#derived`. `"union"` lists everything in the
   default graph.
 - **Limits.** The reasoner has no serialize/restore, so every commit costs a
-  read and run over all asserted quads. `maxAssertedQuads` (default 100000)
-  fails a commit with `InferenceSizeGuardError`, before any write, when the
-  world is larger. Commits that go through `D1RdfjsStore` directly (not the SDK
-  or SPARQL update) do not infer. `include`/`exclude` filters narrow the patch,
-  not the reasoning input.
+  read and run over all asserted quads. The options below bound that. A commit that
+  would exceed one fails with `InferenceSizeGuardError`, and nothing of it is
+  written; the error's `limit` and `maximum` say which one. Commits that go
+  through `D1RdfjsStore` directly (not the SDK or SPARQL update) do not infer.
+  `include`/`exclude` filters narrow the patch, not the reasoning input.
+
+  | Option             |   Default | Bounds                                                           |
+  | ------------------ | --------: | ---------------------------------------------------------------- |
+  | `maxAssertedQuads` |     8,000 | asserted quads in the world                                      |
+  | `maxAssertedBytes` | 2,000,000 | UTF-8 bytes of their terms                                       |
+  | `maxDerivedQuads`  |    45,000 | inferred quads, including the reasoner's own                     |
+  | `maxDerivedSize`   | 3,000,000 | characters of the inferred quads                                 |
+  | `maxWork`          | 4,000,000 | reasoning steps in one commit (three times that when it deletes) |
+
+  With the defaults, the largest worlds measured write and delete in under 96 MB
+  of heap, with provenance and SHACL shapes on. A patch that only deletes may
+  list twice the inferred quads, because what it took back can move to the
+  derived graph. A world with 200 classes, 900 instances (5,200 asserted quads)
+  and SHACL shapes infers about 19,000 quads. With more than one graph, each graph
+  is also reasoned over alone, which counts toward `maxDerivedQuads` too. Every
+  named graph costs about 5,000 steps, so many small graphs reach `maxWork`
+  first. The same quads written twice count once.
+
+  A world that is already over a limit refuses deletions too. To make it smaller:
+  turn `inference` off for it, delete what it doesn't need, turn `inference` on
+  again, and call `backfillInference`.
+
 - **Shared databases.** Before 0.12.0 a world-scoped `quads` table keyed rows by
   `quad_id` alone, so two worlds holding the same triple shared one row (#60).
   Existing databases need `migrations/0002-quads-world-scoped-key.sql`, run
@@ -230,7 +252,7 @@ const sdk = await createCloudflareWorldsSdk({
   `backfillInference({ database, worldId, inference })`. It runs the reasoner
   once over the asserted quads, clears the world's inferred rows, writes the
   closure, and reports counts and inconsistencies. It is idempotent, honors
-  `maxAssertedQuads` before any write, and never touches asserted rows. The
+  the limits before any write, and never touches asserted rows. The
   clear and the writes are separate batches, so after a failure run it again.
 - **Inconsistencies.** `backfillInference` returns the reasoner's
   `inconsistencies`; a commit does not report them and they do not block the
@@ -280,7 +302,9 @@ and is planned again, with the other write in view.
 
 - **Which worlds.** Those with shapes or inference. Other worlds only check that no
   shapes have appeared, and their writes don't hold each other up.
-- **Giving up.** After 8 attempts the write fails with `ConcurrentWriteError`.
+- **Giving up.** After 8 attempts the write fails with `ConcurrentWriteError`. With
+  inference, the attempts together may take three times `maxWork`, so a commit close
+  to that limit gives up sooner.
   Nothing was written, so it can be sent again.
 - **Cost.** One more row written per commit, and one more small read when inference
   is on or the write adds shapes. Writes sent together to a world with shapes or

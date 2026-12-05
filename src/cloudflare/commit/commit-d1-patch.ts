@@ -13,6 +13,7 @@ import { DEFAULT_D1_MATCH_PAGE_SIZE } from "@/cloudflare/quad-store/d1-quad-quer
 import type { D1QuadStoreOptions } from "@/cloudflare/quad-store/d1-quad-store.ts";
 import { planD1Provenance } from "@/cloudflare/provenance/plan-d1-provenance.ts";
 import { withProvenance } from "@/cloudflare/provenance/with-provenance.ts";
+import { SharedWork } from "@/cloudflare/inference/shared-work.ts";
 import { checkD1Patch } from "@/cloudflare/shacl/check-d1-patch.ts";
 import { isFullRebuild } from "@/cloudflare/search-index/project-search-chunks-options.ts";
 import { createD1CommitDialect } from "./d1-commit-dialect.ts";
@@ -45,13 +46,12 @@ export async function commitD1Patch(
   const embeddingService =
     projection?.embeddingService &&
     rememberEmbeddings(projection.embeddingService);
+  const shared = new SharedWork();
   await retryOnConflict(() =>
-    tryCommit(
-      patch,
-      context,
-      options,
-      projection && { ...projection, embeddingService },
-    ),
+    tryCommit(patch, context, options, {
+      projection: projection && { ...projection, embeddingService },
+      shared,
+    }),
   );
 }
 
@@ -60,7 +60,7 @@ async function tryCommit(
   patch: Patch,
   context: TransactionContext | undefined,
   options: D1QuadStoreOptions,
-  projection: SqlProjectionOptions | undefined,
+  attempts: { projection?: SqlProjectionOptions; shared: SharedWork },
 ): Promise<void> {
   const { connection, worldId, searchIndexProjector: projector } = options;
   const sync = projector?.createVectorSync();
@@ -79,7 +79,7 @@ async function tryCommit(
     ? await planD1DerivedChanges(
         patch,
         context,
-        options.inference,
+        { ...options.inference, shared: attempts.shared },
         driverOptions,
       )
     : undefined;
@@ -111,7 +111,7 @@ async function tryCommit(
   await commitSqlPatch(patch, context, commit.driver, commit.dialect, {
     filter: options,
     searchIndexOnImport: options.searchIndexOnImport,
-    projection,
+    projection: attempts.projection,
     rebuildPageSize: DEFAULT_D1_MATCH_PAGE_SIZE,
     afterWrite: async () => {
       commit.finish();

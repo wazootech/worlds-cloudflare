@@ -19,13 +19,20 @@ export function buildSelectExistingQuadIds(
   };
 }
 
-/** buildCountAssertedQuads counts the asserted (not inferred) rows. */
-export function buildCountAssertedQuads(worldId?: string): {
+const MEASURED = ["s", "p", "o", "o_datatype", "o_lang", "g"]
+  .map((column) => `LENGTH(CAST(COALESCE(${column}, '') AS BLOB))`)
+  .join(" + ");
+
+/**
+ * buildMeasureAssertedQuads counts the asserted (not inferred) rows and the bytes
+ * of UTF-8 in their terms.
+ */
+export function buildMeasureAssertedQuads(worldId?: string): {
   sql: string;
   args: string[];
 } {
   return {
-    sql: `SELECT COUNT(*) AS count FROM quads WHERE derived = 0${
+    sql: `SELECT COUNT(*) AS count, COALESCE(SUM(${MEASURED}), 0) AS bytes FROM quads WHERE derived = 0${
       worldId ? " AND world_id = ?" : ""
     }`,
     args: worldId ? [worldId] : [],

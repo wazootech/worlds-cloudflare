@@ -5,7 +5,7 @@ import { createCloudflareWorldsSdk } from "@/cloudflare/create-cloudflare-sdk.ts
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";
 import { D1SchemaBuilder } from "@/cloudflare/schema/d1-schema-builder.ts";
 import { backfillInference } from "@/cloudflare/inference/backfill-inference.ts";
-import { InferenceSizeGuardError } from "@/cloudflare/inference/load-asserted-quads.ts";
+import { InferenceSizeGuardError } from "@/cloudflare/inference/inference-limits.ts";
 import { PREFIX } from "./inference-commit-test-helpers.ts";
 
 test("backfillInference materializes inference for data written with it off", async () => {

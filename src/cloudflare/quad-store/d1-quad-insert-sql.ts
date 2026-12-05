@@ -27,6 +27,7 @@ export function buildBulkInsertQuads(
 
   const statements: Array<{ sql: string; args: (string | null | number)[] }> =
     [];
+  let sharedSql = "";
 
   for (
     let rowOffset = 0;
@@ -41,9 +42,6 @@ export function buildBulkInsertQuads(
     const hasDerived = rowBatch[0]?.derived !== undefined;
     const columnCount =
       D1_INSERT_QUAD_COLUMN_COUNT + (hasWorld ? 1 : 0) + (hasDerived ? 1 : 0);
-    const valuePlaceholders = rowBatch
-      .map(() => `(${generatePlaceholders(columnCount)})`)
-      .join(", ");
     const args: (string | null | number)[] = [];
 
     for (const insertQuadRow of rowBatch) {
@@ -69,14 +67,17 @@ export function buildBulkInsertQuads(
       );
     }
 
-    statements.push({
-      sql: `INSERT OR ${
-        options.orIgnore ? "IGNORE" : "REPLACE"
-      } INTO quads (quad_id, s, s_type, p, o, o_type, o_datatype, o_lang, g, g_type${
-        hasWorld ? ", world_id" : ""
-      }${hasDerived ? ", derived" : ""}) VALUES ${valuePlaceholders}`,
-      args,
-    });
+    const sql = `INSERT OR ${
+      options.orIgnore ? "IGNORE" : "REPLACE"
+    } INTO quads (quad_id, s, s_type, p, o, o_type, o_datatype, o_lang, g, g_type${
+      hasWorld ? ", world_id" : ""
+    }${hasDerived ? ", derived" : ""}) VALUES ${rowBatch
+      .map(() => `(${generatePlaceholders(columnCount)})`)
+      .join(", ")}`;
+    // One copy of the text for all statements that are the same: a commit can
+    // hold tens of thousands of them.
+    if (sql !== sharedSql) sharedSql = sql;
+    statements.push({ sql: sharedSql, args });
   }
 
   return statements;

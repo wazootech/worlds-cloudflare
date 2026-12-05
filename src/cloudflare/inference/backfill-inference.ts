@@ -14,10 +14,8 @@ import {
 } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 import { quadToInsertRow } from "@/cloudflare/d1/d1-quad-row.ts";
 import { validateWorldId } from "@/cloudflare/validate-world-id.ts";
-import {
-  DEFAULT_MAX_ASSERTED_QUADS,
-  loadAssertedQuads,
-} from "@/cloudflare/inference/load-asserted-quads.ts";
+import { resolveInferenceLimits } from "@/cloudflare/inference/inference-limits.ts";
+import { loadAssertedQuads } from "@/cloudflare/inference/load-asserted-quads.ts";
 import { planInference } from "@/cloudflare/inference/inference-planner.ts";
 import type { InferenceOptions } from "@/cloudflare/d1-client-base-options.ts";
 
@@ -29,8 +27,8 @@ export interface BackfillInferenceOptions {
   /** worldId scopes the backfill to one world of a shared database. */
   worldId?: string;
 
-  /** inference carries `graphs` and `maxAssertedQuads`, as for commits. */
-  inference?: Pick<InferenceOptions, "graphs" | "maxAssertedQuads">;
+  /** inference carries `graphs` and the limits, as for commits. */
+  inference?: Omit<InferenceOptions, "enabled">;
 
   /** vectorDimensions matches the chunks table (default 1536). */
   vectorDimensions?: number;
@@ -77,17 +75,14 @@ export async function backfillInference(
     requireDerivedColumn: true,
   }).ensureSchema();
 
-  const asserted = await loadAssertedQuads(connection, {
-    worldId,
-    maxAssertedQuads:
-      options.inference?.maxAssertedQuads ?? DEFAULT_MAX_ASSERTED_QUADS,
-    pendingInsertions: 0,
-  });
+  const limits = resolveInferenceLimits(options.inference);
+  const asserted = await loadAssertedQuads(connection, { worldId, limits });
   const plan = planInference({
     assertedBefore: [],
     deletions: [],
     insertions: asserted,
     graphs: options.inference?.graphs,
+    limits,
   });
 
   const before = await connection.execute<{ count: number }>({

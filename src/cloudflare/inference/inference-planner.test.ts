@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { DERIVED_GRAPH } from "@wazootech/reasoner";
+import {
+  DEFAULT_INFERENCE_LIMITS,
+  InferenceSizeGuardError,
+} from "./inference-limits.ts";
+import { thrown } from "../../../test/thrown.ts";
 import { planInference, quadKey } from "./inference-planner.ts";
 
 const { namedNode, quad, defaultGraph } = DataFactory;
@@ -120,4 +125,78 @@ test("an inconsistency in the new closure is reported", () => {
     insertions: [quad(ex("rex"), RDF_TYPE, ex("Cat"), defaultGraph())],
   });
   assert.deepStrictEqual(plan.inconsistencies.length > 0, true);
+});
+
+test("a write at the limit of work leaves room to delete", () => {
+  const label = quad(ex("c0"), ex("label"), ex("c1"), defaultGraph());
+  const next = ex("next");
+  const transitive = quad(
+    next,
+    RDF_TYPE,
+    namedNode("http://www.w3.org/2002/07/owl#TransitiveProperty"),
+    defaultGraph(),
+  );
+  const links = Array.from({ length: 60 }, (_, i) =>
+    quad(ex(`c${i}`), next, ex(`c${i + 1}`), defaultGraph()),
+  );
+  const world = [transitive, ...links, label];
+  const accepts = (maxWork: number, deletions: typeof world) => {
+    const stored = deletions.length > 0;
+    try {
+      planInference({
+        assertedBefore: stored ? world : [],
+        deletions,
+        insertions: stored ? [] : world,
+        limits: { ...DEFAULT_INFERENCE_LIMITS, maxWork },
+      });
+      return true;
+    } catch (error) {
+      assert.ok(error instanceof InferenceSizeGuardError);
+      return false;
+    }
+  };
+  let maxWork = 10_000;
+  while (!accepts(maxWork, [])) maxWork = Math.ceil(maxWork * 1.02);
+  assert.ok(maxWork > 100_000);
+  for (const deleted of [label, links[30]!, transitive]) {
+    assert.ok(accepts(maxWork, [deleted]), deleted.predicate.value);
+  }
+});
+
+test("too little work to start reasoning is a limit too", () => {
+  const error = thrown(
+    () =>
+      planInference({
+        assertedBefore: [],
+        deletions: [],
+        insertions: [quad(ex("a"), ex("p"), ex("b"), defaultGraph())],
+        limits: { ...DEFAULT_INFERENCE_LIMITS, maxWork: 10 },
+      }),
+    InferenceSizeGuardError,
+  );
+  assert.deepStrictEqual(error.limit, "maxWork");
+});
+
+test("a patch that only deletes reports the limit it was given", () => {
+  const stored = [
+    quad(ex("a"), ex("p"), ex("b"), defaultGraph()),
+    quad(ex("b"), ex("p"), ex("c"), defaultGraph()),
+    quad(
+      ex("p"),
+      RDF_TYPE,
+      namedNode("http://www.w3.org/2002/07/owl#TransitiveProperty"),
+      defaultGraph(),
+    ),
+  ];
+  const error = thrown(
+    () =>
+      planInference({
+        assertedBefore: stored,
+        deletions: [stored[0]!],
+        insertions: [],
+        limits: { ...DEFAULT_INFERENCE_LIMITS, maxDerivedSize: 10 },
+      }),
+    InferenceSizeGuardError,
+  );
+  assert.deepStrictEqual([error.limit, error.maximum], ["maxDerivedSize", 20]);
 });

@@ -19,7 +19,7 @@ export {
   buildWipeAllGraphDataStatements,
 } from "./d1-quad-delete-sql.ts";
 export {
-  buildCountAssertedQuads,
+  buildMeasureAssertedQuads,
   buildCountQuadsQuery,
   buildMatchQuadsQuery,
   buildSelectAssertedQuadsPage,
