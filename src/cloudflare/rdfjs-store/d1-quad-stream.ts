@@ -215,18 +215,21 @@ export class D1QuadStream implements rdfjs.Stream<rdfjs.Quad> {
       }
       try {
         for await (const quad of this.quads()) {
-          if (this._ended) {
-            return;
-          }
           if (this._flowing) {
             this.emit("data", quad);
-          } else if (this._readStarted) {
+          } else if (this._readStarted && !this._ended) {
             // Pull mode: buffer for read().
             this._buffer.push(quad);
             this.emit("readable");
           }
           // Bare completion mode (end/error listeners only): quads are
           // skipped — the generator still runs to exhaustion.
+
+          // A listener may have destroyed the stream. Stop here: asking the
+          // generator for another quad could read another page.
+          if (this._ended) {
+            return;
+          }
         }
         if (!this._ended) {
           this._end();
