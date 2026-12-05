@@ -71,10 +71,27 @@ export function buildRaiseVersion(
   };
 }
 
-/** isVersionConflict is true for the error of a batch that `buildRaiseVersion` stopped. */
+/**
+ * WorldVersionMovedError says that another write got in between batches that
+ * were already written, so the work is done again with that write in view.
+ */
+export class WorldVersionMovedError extends Error {
+  public constructor() {
+    super("Another write changed this world while it was being written.");
+    this.name = "WorldVersionMovedError";
+  }
+}
+
+/**
+ * isVersionConflict is true for the error of a batch that `buildRaiseVersion`
+ * stopped, and for a `WorldVersionMovedError`.
+ */
 export function isVersionConflict(error: unknown): boolean {
   return (
-    error instanceof Error &&
-    error.message.includes("NOT NULL constraint failed: world_versions.version")
+    error instanceof WorldVersionMovedError ||
+    (error instanceof Error &&
+      error.message.includes(
+        "NOT NULL constraint failed: world_versions.version",
+      ))
   );
 }

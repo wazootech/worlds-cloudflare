@@ -1,23 +1,14 @@
-import type { Inconsistency } from "@wazootech/reasoner";
 import type { D1DatabaseLike } from "@/cloudflare/d1/d1-connection-driver.ts";
 import { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
-import {
-  D1BatchExecutor,
-  DEFAULT_D1_MAX_WRITE_BATCH_SIZE,
-} from "@/cloudflare/d1/d1-batch-executor.ts";
 import { D1SchemaBuilder } from "@/cloudflare/schema/d1-schema-builder.ts";
 import { D1RdfjsStore } from "@/cloudflare/rdfjs-store/mod.ts";
-import {
-  buildBulkInsertQuads,
-  buildDeleteAllDerivedQuads,
-  type InsertQuadRow,
-} from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
-import { quadToInsertRow } from "@/cloudflare/d1/d1-quad-row.ts";
 import { validateWorldId } from "@/cloudflare/validate-world-id.ts";
+import { retryOnConflict } from "@/cloudflare/commit/retry-on-conflict.ts";
 import { resolveInferenceLimits } from "@/cloudflare/inference/inference-limits.ts";
-import { loadAssertedQuads } from "@/cloudflare/inference/load-asserted-quads.ts";
-import { planInference } from "@/cloudflare/inference/inference-planner.ts";
 import type { InferenceOptions } from "@/cloudflare/d1-client-base-options.ts";
+import { backfillOnce, type BackfillInferenceReport } from "./backfill-once.ts";
+
+export type { BackfillInferenceReport } from "./backfill-once.ts";
 
 /** BackfillInferenceOptions selects the world and the reasoning settings. */
 export interface BackfillInferenceOptions {
@@ -34,21 +25,6 @@ export interface BackfillInferenceOptions {
   vectorDimensions?: number;
 }
 
-/** BackfillInferenceReport says what a backfill did. */
-export interface BackfillInferenceReport {
-  /** assertedQuads is how many asserted quads the reasoner read. */
-  assertedQuads: number;
-
-  /** derivedWritten is how many inferred rows exist after the backfill. */
-  derivedWritten: number;
-
-  /** derivedRemoved is how many inferred rows were cleared first. */
-  derivedRemoved: number;
-
-  /** inconsistencies are the OWL 2 RL `false` rules the data violates. */
-  inconsistencies: Inconsistency[];
-}
-
 /**
  * backfillInference materializes inference for a world that already holds
  * data, which enabling `inference` alone does not do (it only reacts to later
@@ -56,8 +32,11 @@ export interface BackfillInferenceReport {
  * world's inferred rows, and writes the closure. Asserted rows are never
  * touched, and the size guard (`maxAssertedQuads`) applies before any write.
  *
- * It is idempotent. The clear and the writes are separate D1 batches, so a
- * failure part way leaves a subset of the inferred rows: run it again.
+ * Writes may go on meanwhile. When one gets in, the backfill runs again with
+ * it in view, up to `MAX_COMMIT_ATTEMPTS` times, and then throws
+ * `ConcurrentWriteError`. It is idempotent. The clear and the writes are
+ * separate D1 batches, so a failure part way leaves a subset of the inferred
+ * rows: run it again.
  */
 export async function backfillInference(
   options: BackfillInferenceOptions,
@@ -75,52 +54,15 @@ export async function backfillInference(
     requireDerivedColumn: true,
   }).ensureSchema();
 
-  const limits = resolveInferenceLimits(options.inference);
-  const asserted = await loadAssertedQuads(connection, { worldId, limits });
-  const plan = planInference({
-    assertedBefore: [],
-    deletions: [],
-    insertions: asserted,
-    graphs: options.inference?.graphs,
-    limits,
-  });
-
-  const before = await connection.execute<{ count: number }>({
-    sql: `SELECT COUNT(*) AS count FROM quads WHERE derived = 1${
-      worldId ? " AND world_id = ?" : ""
-    }`,
-    args: worldId ? [worldId] : [],
-  });
-
-  const executor = new D1BatchExecutor({
+  const scope = {
     connection,
-    writeBatchSize: DEFAULT_D1_MAX_WRITE_BATCH_SIZE,
-  });
-  await executor.stage([buildDeleteAllDerivedQuads(worldId)]);
-  await executor.flush();
-
-  // OR IGNORE keeps an asserted row asserted when the closure re-derives it.
-  const rows: InsertQuadRow[] = [];
-  const seen = new Set<string>();
-  for (const quad of plan.derivedToAdd) {
-    const row = await quadToInsertRow(quad);
-    if (seen.has(row.quad_id)) continue;
-    seen.add(row.quad_id);
-    rows.push({ ...row, world_id: worldId, derived: 1 });
-  }
-  await executor.stage(buildBulkInsertQuads(rows, { orIgnore: true }));
-  await executor.flush();
-
-  const after = await connection.execute<{ count: number }>({
-    sql: `SELECT COUNT(*) AS count FROM quads WHERE derived = 1${
-      worldId ? " AND world_id = ?" : ""
-    }`,
-    args: worldId ? [worldId] : [],
-  });
-  return {
-    assertedQuads: asserted.length,
-    derivedWritten: Number(after.rows[0]?.count ?? 0),
-    derivedRemoved: Number(before.rows[0]?.count ?? 0),
-    inconsistencies: plan.inconsistencies,
+    worldId,
+    graphs: options.inference?.graphs,
+    limits: resolveInferenceLimits(options.inference),
   };
+  let report: BackfillInferenceReport | undefined;
+  await retryOnConflict(async () => {
+    report = await backfillOnce(scope);
+  });
+  return report!;
 }
