@@ -33,7 +33,8 @@ export type {
   ShaclOptions,
 } from "./d1-client-base-options.ts";
 export * from "./provenance/mod.ts";
-export { InferenceSizeGuardError } from "./inference/load-asserted-quads.ts";
+export { InferenceSizeGuardError } from "./inference/inference-limits.ts";
+export type { InferenceLimits } from "./inference/inference-limits.ts";
 export { ConcurrentWriteError } from "./commit/retry-on-conflict.ts";
 export { backfillInference } from "./inference/backfill-inference.ts";
 export { purgeWorld } from "./purge-world.ts";

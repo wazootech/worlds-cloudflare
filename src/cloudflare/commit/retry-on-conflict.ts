@@ -8,12 +8,12 @@ const LONGEST_WAIT = 5_000;
 
 /**
  * ConcurrentWriteError is thrown when other writes changed the world during every
- * attempt to commit. Nothing was written, so the same write can be sent again.
+ * attempt to commit, or until inference had no work left for another. Nothing was written, so the same write can be sent again.
  */
 export class ConcurrentWriteError extends Error {
   public constructor(options?: ErrorOptions) {
     super(
-      `Other writes changed this world during all ${MAX_COMMIT_ATTEMPTS} attempts to commit. Nothing was written. Try again.`,
+      "Other writes kept changing this world during the attempts to commit. Nothing was written. Try again.",
       options,
     );
     this.name = "ConcurrentWriteError";

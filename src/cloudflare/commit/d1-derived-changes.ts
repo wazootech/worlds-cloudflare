@@ -13,10 +13,12 @@ import { buildInsertRow } from "@/cloudflare/d1/d1-quad-row.ts";
 import type { D1CommitDriverOptions } from "./d1-commit-driver.ts";
 import type { InferenceOptions } from "@/cloudflare/d1-client-base-options.ts";
 import { planInference } from "@/cloudflare/inference/inference-planner.ts";
+import type { SharedWork } from "@/cloudflare/inference/shared-work.ts";
+import { resolveInferenceLimits } from "@/cloudflare/inference/inference-limits.ts";
 import {
-  DEFAULT_MAX_ASSERTED_QUADS,
-  InferenceSizeGuardError,
+  guardAssertedSize,
   loadAssertedQuads,
+  measureQuads,
 } from "@/cloudflare/inference/load-asserted-quads.ts";
 
 /** D1DerivedChanges is the change to a world's inferred rows that one commit causes. */
@@ -36,36 +38,32 @@ export interface D1DerivedChanges {
 
 /**
  * planD1DerivedChanges reasons over the world's asserted quads before the
- * commit writes anything, so a size-guard failure leaves the world untouched.
+ * commit writes anything, so reaching a limit leaves the world untouched.
  * A replace import wipes the world first, so nothing existing counts.
  */
 export async function planD1DerivedChanges(
   patch: Patch,
   context: TransactionContext | undefined,
-  inference: InferenceOptions,
+  inference: InferenceOptions & { shared: SharedWork },
   driverOptions: D1CommitDriverOptions,
 ): Promise<D1DerivedChanges> {
   const prepared = preparePatch(patch, driverOptions);
-  const maxAssertedQuads =
-    inference.maxAssertedQuads ?? DEFAULT_MAX_ASSERTED_QUADS;
+  const limits = resolveInferenceLimits(inference);
+  guardAssertedSize(measureQuads(prepared.insertions), limits);
   const replacing = isReplaceImportCommit(context);
-  if (replacing && prepared.insertions.length > maxAssertedQuads) {
-    throw new InferenceSizeGuardError(
-      prepared.insertions.length,
-      maxAssertedQuads,
-    );
-  }
   const plan = planInference({
     assertedBefore: replacing
       ? []
       : await loadAssertedQuads(driverOptions.connection, {
           worldId: driverOptions.worldId,
-          maxAssertedQuads,
-          pendingInsertions: prepared.insertions.length,
+          limits,
+          pending: prepared.insertions,
         }),
     deletions: prepared.deletions,
     insertions: prepared.insertions,
     graphs: inference.graphs,
+    limits,
+    shared: inference.shared,
   });
   const addRows = new Map<string, InsertQuadRow>();
   const derived = [...plan.derivedToAdd, ...plan.entailedDeletions];
