@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { hashQuad } from "@wazootech/worlds-sdk/quad-store";
 import type { D1DatabaseLike } from "@/cloudflare/d1/d1-connection-driver.ts";
 import {
@@ -118,5 +119,24 @@ test("provenance: updates that name a writer never share blank nodes", () =>
     assert.equal(
       new Set(results.map(({ quad }) => quad.subject.value)).size,
       people.length,
+    );
+  }));
+
+test("provenance: a literal with a text direction keeps its records", () =>
+  withD1(async (substrate) => {
+    const { sdk } = await openWorld(substrate);
+    const object = DataFactory.literal("x", {
+      language: "ar",
+      direction: "rtl",
+    });
+    const quad = DataFactory.quad(iri("a"), iri("b"), object);
+    await sdk.import(importOf([quad], { provenance: { writer: "agent-1" } }));
+
+    const { results } = await sdk.provenance({ subject: iri("a") });
+    assert.equal(results.length, 1);
+    assert.equal(results[0]!.quadId, hashQuad(quad));
+    assert.deepEqual(
+      results[0]!.records.map(({ type, writer }) => ({ type, writer })),
+      [{ type: "write", writer: "agent-1" }],
     );
   }));
