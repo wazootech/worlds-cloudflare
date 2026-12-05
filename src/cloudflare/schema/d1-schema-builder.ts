@@ -89,14 +89,15 @@ export class D1SchemaBuilder {
   /**
    * buildD1QuadsTable creates the quads table. `derived` is 0 for an asserted
    * quad and 1 for a quad materialized by inference; a quad that is both
-   * asserted and derived is stored once, as asserted.
+   * asserted and derived is stored once, as asserted. `o_direction` is the
+   * base direction of an RDF 1.2 literal ("ltr" or "rtl"), NULL for none.
    */
   public buildD1QuadsTable(): string {
     // In a shared database quad_id is a hash of the quad alone, so two worlds
     // holding the same triple would share one row. Scope the key by world.
     return `CREATE TABLE IF NOT EXISTS quads (quad_id TEXT${
       this.worldId ? "" : " PRIMARY KEY"
-    }, s TEXT NOT NULL, s_type TEXT NOT NULL, p TEXT NOT NULL, o TEXT NOT NULL, o_type TEXT NOT NULL, o_datatype TEXT, o_lang TEXT, g TEXT NOT NULL, g_type TEXT NOT NULL, derived INTEGER NOT NULL DEFAULT 0${
+    }, s TEXT NOT NULL, s_type TEXT NOT NULL, p TEXT NOT NULL, o TEXT NOT NULL, o_type TEXT NOT NULL, o_datatype TEXT, o_lang TEXT, o_direction TEXT, g TEXT NOT NULL, g_type TEXT NOT NULL, derived INTEGER NOT NULL DEFAULT 0${
       this.worldId
         ? ", world_id TEXT NOT NULL, PRIMARY KEY (world_id, quad_id)"
         : ""

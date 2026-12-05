@@ -12,7 +12,8 @@ export const MAX_SHAPE_QUADS = 10_000;
 const VALUES_PER_STATEMENT = 2_000;
 const CHARACTERS_PER_STATEMENT = 400_000;
 
-const COLUMNS = "s, s_type, p, o, o_type, o_datatype, o_lang, g, g_type";
+const COLUMNS =
+  "s, s_type, p, o, o_type, o_datatype, o_lang, o_direction, g, g_type";
 
 /** D1ShaclSourceOptions scopes what a check reads. */
 export interface D1ShaclSourceOptions {

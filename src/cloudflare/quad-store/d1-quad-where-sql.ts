@@ -45,6 +45,13 @@ function appendTermCondition(
     if (literalTerm.language) {
       conditions.push(`o_lang = ?`);
       args.push(literalTerm.language);
+      // "x"@ar and "x"@ar--rtl are different literals.
+      if (literalTerm.direction) {
+        conditions.push(`o_direction = ?`);
+        args.push(literalTerm.direction);
+      } else {
+        conditions.push(`o_direction IS NULL`);
+      }
     }
     if (literalTerm.datatype) {
       const datatypeValue = literalTerm.datatype.value;

@@ -186,6 +186,12 @@ existing canonical schema before serving traffic. It does not migrate older
 UID-era tables or preserve their rows. Reset only a D1 that still has those tables;
 startup rejects an incompatible schema instead of changing it in place.
 
+The one change made in place is `quads.o_direction`, the base direction of an
+RDF 1.2 literal such as `"x"@ar--rtl` (#138). Opening a store adds this nullable
+column if the table lacks it. Rows already stored read NULL, which means no
+direction, so they read back as before. A directional literal written before the
+column existed lost its direction then, and reads back without one.
+
 ## Inference (opt-in, experimental)
 
 A world can opt in to OWL 2 RL materialization with

@@ -1,5 +1,6 @@
 import type { D1ConnectionDriver } from "@/cloudflare/d1/d1-connection-driver.ts";
 import type { D1SchemaBuilder } from "@/cloudflare/schema/d1-schema-builder.ts";
+import { ensureDirectionColumn } from "@/cloudflare/schema/d1-direction-column.ts";
 import {
   assertD1SchemaCompatible,
   D1_DATA_PLANE_SCHEMA_VERSION,
@@ -45,6 +46,9 @@ export async function applyD1Schema(
   for (const ddl of statements) {
     await connection.execute({ sql: ddl });
   }
+  // The one in-place change: CREATE TABLE IF NOT EXISTS leaves an older
+  // quads table as it was, so add the nullable column it lacks.
+  await ensureDirectionColumn(connection);
   await connection.execute({
     sql: `CREATE TABLE IF NOT EXISTS worlds_data_plane_schema (schema_version_id INTEGER PRIMARY KEY, version INTEGER NOT NULL UNIQUE, applied_at TEXT NOT NULL DEFAULT (datetime('now')))`,
   });
