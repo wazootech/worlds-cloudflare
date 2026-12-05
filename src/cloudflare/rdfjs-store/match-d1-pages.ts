@@ -17,8 +17,25 @@ const MAX_IDS = 1000;
 
 type Row = Record<string, unknown>;
 
+/** StoredQuad is a quad read back from D1 with the id it was stored under. */
+export interface StoredQuad {
+  /**
+   * quadId is the stored `quad_id`. Prefer it to hashing `quad`: a row keeps no
+   * text direction, so the quad read back may hash to a different id.
+   */
+  quadId: string;
+  quad: rdfjs.Quad;
+}
+
 /** matchD1Pages keyset-pages the quads matching a pattern, in the order of their ids. */
 export async function* matchD1Pages(
+  ...args: Parameters<typeof matchD1StoredPages>
+): AsyncGenerator<rdfjs.Quad> {
+  for await (const { quad } of matchD1StoredPages(...args)) yield quad;
+}
+
+/** matchD1StoredPages is matchD1Pages, yielding each quad with its stored id. */
+export async function* matchD1StoredPages(
   connection: D1ConnectionDriver,
   matchPageSize: number,
   worldId: string | undefined,
@@ -27,7 +44,7 @@ export async function* matchD1Pages(
   object?: rdfjs.Term | null,
   graph?: rdfjs.Term | null,
   readBytes: number = D1_READ_BYTES,
-): AsyncGenerator<rdfjs.Quad> {
+): AsyncGenerator<StoredQuad> {
   const pattern = {
     subject: subject ?? null,
     predicate: predicate ?? null,
@@ -47,7 +64,7 @@ export async function* matchD1Pages(
     const large = new LargeRows(connection, rows, worldId, readBytes);
     for (const [index, row] of rows.entries()) {
       const whole = row.large_bytes === null ? row : await large.read(index);
-      if (whole) yield quadFromD1Row(whole);
+      if (whole) yield { quadId: String(row.id), quad: quadFromD1Row(whole) };
     }
     if (rows.length < limit) return;
     afterQuadId = String(rows[rows.length - 1]!.id);
