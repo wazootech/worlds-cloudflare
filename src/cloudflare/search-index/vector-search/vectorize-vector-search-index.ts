@@ -22,6 +22,13 @@ const WORLD_ID_KEY = VECTORIZE_FILTERABLE_PROPERTY;
 const MAX_IDS_PER_READ = 20;
 
 /**
+ * MAX_TOP_K_WITH_METADATA is the most results one query returns with metadata,
+ * per Cloudflare's Vectorize limits (100 without it). A query needs the
+ * metadata to map each hit back to its fact, so it asks for at most this many.
+ */
+const MAX_TOP_K_WITH_METADATA = 50;
+
+/**
  * VectorizeVectorSearchIndex implements VectorSearchIndex over a Cloudflare
  * Vectorize binding.
  *
@@ -74,7 +81,7 @@ export class VectorizeVectorSearchIndex implements VectorSearchIndex {
       );
     }
     const result = await this.options.index.query(vector, {
-      topK: options.topK,
+      topK: Math.min(options.topK, MAX_TOP_K_WITH_METADATA),
       filter: { ...options.filter, [WORLD_ID_KEY]: this.worldId },
       returnValues: false,
       returnMetadata: true,

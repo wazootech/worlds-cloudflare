@@ -147,6 +147,19 @@ test("queries are always world-scoped and return contract ids", async () => {
   assert.deepStrictEqual(hits[0].id, RESULT_ID);
 });
 
+test("a query asks Vectorize for at most 50 results (#124)", async () => {
+  const asked: (number | undefined)[] = [];
+  const index = new InMemoryVectorize();
+  const query = index.query.bind(index);
+  index.query = (vector, options) => {
+    asked.push(options?.topK);
+    return query(vector, options);
+  };
+  const a = new VectorizeVectorSearchIndex({ index, worldId: WORLD_A });
+  for (const topK of [1, 50, 51, 100]) await a.query([0.1, 0.2], { topK });
+  assert.deepStrictEqual(asked, [1, 50, 50, 50]);
+});
+
 test("a filter or entry naming another world is refused", async () => {
   const index = new InMemoryVectorize();
   const a = new VectorizeVectorSearchIndex({ index, worldId: WORLD_A });

@@ -72,18 +72,20 @@ export const fact = (
 export const scoreAt = (distance: number) => 1 / Math.sqrt(1 + distance ** 2);
 
 /**
- * createExactFilterWorld stores `quads` in a world that returns three candidates
- * per search. No query shares a word with a fact, so only vectors match.
+ * createExactFilterWorld stores `quads` in a world that returns
+ * `candidateCount` candidates per search, three by default. No query shares a
+ * word with a fact, so only vectors match.
  */
 export async function createExactFilterWorld(
   quads: ReturnType<typeof fact>[],
   vectorize: VectorizeIndexLike = new LimitedVectorize(),
+  candidateCount = 3,
 ) {
   const d1 = await createTestD1();
   const sdk = await createCloudflareWorldsSdk({
     database: d1.database,
     worldId: "w_00000000000000000000000001",
-    candidateCount: 3,
+    candidateCount,
     vectorize,
     vectorDimensions: 2,
     embeddingService: {
