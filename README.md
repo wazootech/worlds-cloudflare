@@ -1,5 +1,8 @@
 # @wazootech/worlds-cloudflare
 
+[![npm](https://img.shields.io/npm/v/%40wazootech%2Fworlds-cloudflare)](https://www.npmjs.com/package/@wazootech/worlds-cloudflare)
+[![npm downloads](https://img.shields.io/npm/dm/%40wazootech%2Fworlds-cloudflare)](https://www.npmjs.com/package/@wazootech/worlds-cloudflare)
+
 Durable backend for the Worlds client
 ([`@wazootech/worlds-sdk`](https://www.npmjs.com/package/@wazootech/worlds-sdk)) targeting Cloudflare-native
 deployments: **D1** first, with optional **Vectorize** (semantic search) and
