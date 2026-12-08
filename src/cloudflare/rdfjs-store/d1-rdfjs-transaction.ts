@@ -1,5 +1,6 @@
 import type * as rdfjs from "@rdfjs/types";
 import type { Patch } from "@wazootech/worlds-sdk/quad-store";
+import { quadKey } from "@/cloudflare/quad-key.ts";
 
 /**
  * D1Transaction is the atomic patch contract a SPARQL update uses to buffer
@@ -54,21 +55,4 @@ export class D1TransactionImpl implements D1Transaction {
     this.inserted.clear();
     this.deleted.clear();
   }
-}
-
-/** quadKey builds a deduplication key for a quad (subject/predicate/object/graph values). */
-function quadKey(quad: rdfjs.Quad): string {
-  const objectIsLiteral = quad.object.termType === "Literal";
-  const literal = objectIsLiteral ? (quad.object as rdfjs.Literal) : null;
-  return [
-    quad.subject.termType,
-    quad.subject.value,
-    quad.predicate.value,
-    quad.object.termType,
-    quad.object.value,
-    literal?.datatype?.value ?? "",
-    literal?.language ?? "",
-    quad.graph.termType,
-    quad.graph.value,
-  ].join("\u0000");
 }

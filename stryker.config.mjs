@@ -23,6 +23,7 @@ const suites = [
       "create-cloudflare-sdk.test.ts",
       "load-policy.test.ts",
       "purge-world.test.ts",
+      "quad-key.test.ts",
       "smoke-query-miniflare.test.ts",
       "validate-world-id.test.ts",
       "world-isolation.test.ts",

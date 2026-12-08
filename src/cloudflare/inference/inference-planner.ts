@@ -6,6 +6,7 @@ import {
   type InferenceLimits,
   InferenceSizeGuardError,
 } from "./inference-limits.ts";
+import { quadKey } from "@/cloudflare/quad-key.ts";
 import { DELETION_FACTOR, type SharedWork } from "./shared-work.ts";
 
 /** DELETION_LISTING is how many times the inferred quads a deletion may list. */
@@ -55,18 +56,6 @@ export interface InferencePlan {
 
   /** inconsistencies are the OWL 2 RL `false` rules the new closure violates. */
   inconsistencies: Inconsistency[];
-}
-
-/** quadKey identifies a quad by term type and value, datatype and language included. */
-export function quadKey(quad: rdfjs.Quad): string {
-  return [quad.subject, quad.predicate, quad.object, quad.graph]
-    .map((term) => {
-      if (term.termType === "Literal") {
-        return `L|${term.value}|${term.datatype.value}|${term.language}`;
-      }
-      return `${term.termType}|${term.value}`;
-    })
-    .join("\u0000");
 }
 
 /**
