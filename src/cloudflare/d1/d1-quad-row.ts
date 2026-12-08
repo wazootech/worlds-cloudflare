@@ -3,6 +3,11 @@ import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { toRdfjsTerm } from "@wazootech/worlds-sdk/quad-store";
 import { hashQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { InsertQuadRow } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
+import {
+  TRIPLE_TERM_TYPE,
+  decodeTripleTerm,
+  encodeTripleTerm,
+} from "./triple-term.ts";
 
 const { quad, literal } = DataFactory;
 
@@ -29,8 +34,13 @@ export function quadFromD1Row(row: Record<string, unknown>): rdfjs.Quad {
   return quad(subject, predicate, object, graph);
 }
 
-/** objectFromD1Row reads the object, with its base direction when the row has one. */
+/**
+ * objectFromD1Row reads the object, with its base direction when the row has
+ * one. A triple term is decoded here because the shared `toRdfjsTerm` has no
+ * triple terms (wazootech/worlds-sdk-ts#343).
+ */
 function objectFromD1Row(row: Record<string, unknown>): rdfjs.Quad_Object {
+  if (row.o_type === TRIPLE_TERM_TYPE) return decodeTripleTerm(String(row.o));
   const direction = row.o_direction;
   if (row.o_lang && (direction === "ltr" || direction === "rtl")) {
     return literal(String(row.o), { language: String(row.o_lang), direction });
@@ -61,7 +71,7 @@ export function buildInsertRow(quad: rdfjs.Quad, id: string): InsertQuadRow {
     s: subject.value,
     s_type: subject.termType,
     p: quad.predicate.value,
-    o: object.value,
+    o: object.termType === "Quad" ? encodeTripleTerm(object) : object.value,
     o_type: object.termType,
     o_datatype:
       object.termType === "Literal"

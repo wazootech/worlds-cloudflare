@@ -1,4 +1,5 @@
 import type * as rdfjs from "@rdfjs/types";
+import { encodeTripleTerm } from "@/cloudflare/d1/triple-term.ts";
 
 /**
  * quadBytes is how many bytes of UTF-8 a quad's text takes in its row. It adds up
@@ -9,7 +10,9 @@ export function quadBytes(quad: rdfjs.Quad): number {
   return (
     utf8Bytes(subject.value) +
     utf8Bytes(predicate.value) +
-    utf8Bytes(object.value) +
+    utf8Bytes(
+      object.termType === "Quad" ? encodeTripleTerm(object) : object.value,
+    ) +
     (object.termType === "Literal"
       ? utf8Bytes(object.datatype.value) + utf8Bytes(object.language)
       : 0) +
