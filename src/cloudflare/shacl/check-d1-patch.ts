@@ -11,7 +11,7 @@ import {
 } from "@/cloudflare/commit/world-version.ts";
 import type { D1DerivedChanges } from "@/cloudflare/commit/d1-derived-changes.ts";
 import type { D1QuadStoreOptions } from "@/cloudflare/quad-store/d1-quad-store.ts";
-import { quadKey } from "@/cloudflare/inference/inference-planner.ts";
+import { quadKey } from "@/cloudflare/quad-key.ts";
 import {
   createD1ShaclSource,
   MAX_SHAPE_QUADS,

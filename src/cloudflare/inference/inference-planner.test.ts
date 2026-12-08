@@ -7,12 +7,16 @@ import {
   InferenceSizeGuardError,
 } from "./inference-limits.ts";
 import { thrown } from "../../../test/thrown.ts";
-import { planInference, quadKey } from "./inference-planner.ts";
+import { quadKey } from "@/cloudflare/quad-key.ts";
+import { planInference } from "./inference-planner.ts";
 
-const { namedNode, quad, defaultGraph } = DataFactory;
+const { namedNode, literal, quad, defaultGraph } = DataFactory;
 
 const RDF_TYPE = namedNode("http://www.w3.org/1999/02/22-rdf-syntax-ns#type");
 const SUBCLASS = namedNode("http://www.w3.org/2000/01/rdf-schema#subClassOf");
+const SUBPROPERTY = namedNode(
+  "http://www.w3.org/2000/01/rdf-schema#subPropertyOf",
+);
 const ex = (name: string) => namedNode(`http://example.org/${name}`);
 
 const dog = quad(ex("Dog"), SUBCLASS, ex("Animal"), defaultGraph());
@@ -85,6 +89,25 @@ test("inserting a quad that is already asserted changes nothing", () => {
     insertions: [rex],
   });
   assert.deepStrictEqual(plan.derivedToAdd, []);
+});
+
+test("inserting a literal that differs from an asserted one only in direction is fresh", () => {
+  const label = ex("label");
+  const name = ex("name");
+  const schema = quad(label, SUBPROPERTY, name, defaultGraph());
+  const text = (direction: "ltr" | "rtl") =>
+    literal("x", { language: "en", direction });
+  const plan = planInference({
+    assertedBefore: [schema, quad(ex("s"), label, text("ltr"), defaultGraph())],
+    deletions: [],
+    insertions: [quad(ex("s"), label, text("rtl"), defaultGraph())],
+  });
+  assert.deepStrictEqual(
+    keys(plan.derivedToAdd).includes(
+      quadKey(quad(ex("s"), name, text("rtl"), defaultGraph())),
+    ),
+    true,
+  );
 });
 
 test("per-graph mode: a cross-graph entailment lands in the derived graph", () => {
