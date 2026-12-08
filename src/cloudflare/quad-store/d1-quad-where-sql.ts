@@ -5,6 +5,7 @@ import {
   rdfLangStringIri,
   xsdStringIri,
 } from "./d1-quad-sql-types.ts";
+import { encodeTripleTerm } from "@/cloudflare/d1/triple-term.ts";
 
 export function buildD1QuadPatternWhereClause(
   pattern: D1QuadPattern,
@@ -35,7 +36,7 @@ function appendTermCondition(
   if (!term) return;
 
   conditions.push(`${valueColumn} = ?`);
-  args.push(term.value);
+  args.push(term.termType === "Quad" ? encodeTripleTerm(term) : term.value);
 
   conditions.push(`${typeColumn} = ?`);
   args.push(term.termType);
