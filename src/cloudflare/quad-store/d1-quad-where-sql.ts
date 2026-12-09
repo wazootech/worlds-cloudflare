@@ -5,7 +5,7 @@ import {
   rdfLangStringIri,
   xsdStringIri,
 } from "./d1-quad-sql-types.ts";
-import { encodeTripleTerm } from "@/cloudflare/d1/triple-term.ts";
+import { encodeTripleTerm } from "@wazootech/worlds-sdk/quad-store";
 
 export function buildD1QuadPatternWhereClause(
   pattern: D1QuadPattern,

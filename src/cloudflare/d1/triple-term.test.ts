@@ -8,7 +8,10 @@ import { createCloudflareWorldsSdk } from "@/cloudflare/mod.ts";
 import { createTestD1 } from "@/cloudflare/d1-test-substrate.ts";
 import { buildInsertRow, quadFromD1Row } from "./d1-quad-row.ts";
 import { buildD1QuadPatternWhereClause } from "@/cloudflare/quad-store/d1-quad-where-sql.ts";
-import { decodeTripleTerm, encodeTripleTerm } from "./triple-term.ts";
+import {
+  decodeTripleTerm,
+  encodeTripleTerm,
+} from "@wazootech/worlds-sdk/quad-store";
 
 const { blankNode, literal, namedNode, quad } = DataFactory;
 
@@ -156,4 +159,36 @@ test("encodeTripleTerm and decodeTripleTerm are inverses", () => {
       ),
     ).equals(quad(namedNode("urn:s"), namedNode("urn:p"), literal("x", "en"))),
   );
+});
+
+// Text the adapter's own encoder (removed for the SDK's in 0.11.9) wrote, so
+// rows stored before the switch still decode and match.
+const OLD_ENCODER_TEXT =
+  '["T",["I","urn:s"],["I","urn:p"],["T",["I","urn:a"],["I","urn:b"],["L","a\\"é","","","urn:dt"]]]';
+const OLD_ENCODER_DIRECTION_TEXT =
+  '["T",["B","b1"],["I","urn:p"],["T",["I","urn:s"],["I","urn:q"],["L","tea","ar","rtl",""]]]';
+
+test("text from the old adapter encoder decodes to the same term", () => {
+  const typed = quad(
+    namedNode("urn:s"),
+    namedNode("urn:p"),
+    quad(
+      namedNode("urn:a"),
+      namedNode("urn:b"),
+      literal('a"é', namedNode("urn:dt")),
+    ),
+  );
+  assert.ok(decodeTripleTerm(OLD_ENCODER_TEXT).equals(typed));
+  assert.equal(encodeTripleTerm(typed), OLD_ENCODER_TEXT);
+  const tagged = quad(
+    blankNode("b1"),
+    namedNode("urn:p"),
+    quad(
+      namedNode("urn:s"),
+      namedNode("urn:q"),
+      literal("tea", { language: "ar", direction: "rtl" }),
+    ),
+  );
+  assert.ok(decodeTripleTerm(OLD_ENCODER_DIRECTION_TEXT).equals(tagged));
+  assert.equal(encodeTripleTerm(tagged), OLD_ENCODER_DIRECTION_TEXT);
 });
