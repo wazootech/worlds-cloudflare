@@ -37,14 +37,19 @@ test("buildSearchQuery - keyword plan with filters and stable arg order", () => 
     { limit: 5 },
   );
   assert.deepStrictEqual(plan.sql.includes("chunks_fts MATCH ?"), true);
-  assert.deepStrictEqual(plan.sql.includes("chunks.graph IN (?)"), true);
+  // worlds-sqlite binds each filter list as one JSON parameter (#80).
+  assert.deepStrictEqual(
+    plan.sql.includes("chunks.graph IN (SELECT value FROM json_each(?))"),
+    true,
+  );
   assert.deepStrictEqual(
     plan.sql.includes("JOIN chunks ON chunks.chunk_id = fts_matches.rowid"),
     true,
   );
   assert.deepStrictEqual(plan.sql.includes("chunks.id"), false);
-  // Match expression, candidate limit, filter binds, then the final limit.
-  assert.deepStrictEqual(plan.args, ['"needle"', 5, "urn:g", 5]);
+  // Match expression, filter binds, candidate limit, then the final limit:
+  // the filter applies before the top results (worlds-sqlite#81).
+  assert.deepStrictEqual(plan.args, ['"needle"', '["urn:g"]', 5, 5]);
 });
 
 test("buildSearchQuery - reciprocal rank fusion scoring present", () => {

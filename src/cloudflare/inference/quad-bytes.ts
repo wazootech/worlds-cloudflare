@@ -1,5 +1,5 @@
 import type * as rdfjs from "@rdfjs/types";
-import { encodeTripleTerm } from "@/cloudflare/d1/triple-term.ts";
+import { encodeTripleTerm } from "@wazootech/worlds-sdk/quad-store";
 
 /**
  * quadBytes is how many bytes of UTF-8 a quad's text takes in its row. It adds up

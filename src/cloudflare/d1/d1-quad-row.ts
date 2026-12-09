@@ -1,15 +1,14 @@
 import type * as rdfjs from "@rdfjs/types";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
-import { toRdfjsTerm } from "@wazootech/worlds-sdk/quad-store";
-import { hashQuads } from "@wazootech/worlds-sdk/quad-store";
-import type { InsertQuadRow } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 import {
-  TRIPLE_TERM_TYPE,
-  decodeTripleTerm,
-  encodeTripleTerm,
-} from "./triple-term.ts";
+  fromRdfjsTerm,
+  hashQuads,
+  toRdfjsTerm,
+  toTextDirection,
+} from "@wazootech/worlds-sdk/quad-store";
+import type { InsertQuadRow } from "@/cloudflare/quad-store/d1-quad-query-builder.ts";
 
-const { quad, literal } = DataFactory;
+const { quad } = DataFactory;
 
 /**
  * quadFromD1Row reconstructs an RDF/JS quad from a D1 `quads` table row.
@@ -36,20 +35,15 @@ export function quadFromD1Row(row: Record<string, unknown>): rdfjs.Quad {
 
 /**
  * objectFromD1Row reads the object, with its base direction when the row has
- * one. A triple term is decoded here because the shared `toRdfjsTerm` has no
- * triple terms (wazootech/worlds-sdk-ts#343).
+ * one. The shared `toRdfjsTerm` decodes a triple term from the `o` text.
  */
 function objectFromD1Row(row: Record<string, unknown>): rdfjs.Quad_Object {
-  if (row.o_type === TRIPLE_TERM_TYPE) return decodeTripleTerm(String(row.o));
-  const direction = row.o_direction;
-  if (row.o_lang && (direction === "ltr" || direction === "rtl")) {
-    return literal(String(row.o), { language: String(row.o_lang), direction });
-  }
   return toRdfjsTerm({
     termType: String(row.o_type),
     value: String(row.o),
     language: row.o_lang ? String(row.o_lang) : undefined,
     datatype: row.o_datatype ? String(row.o_datatype) : undefined,
+    direction: toTextDirection(row.o_direction),
   }) as rdfjs.Quad_Object;
 }
 
@@ -71,7 +65,8 @@ export function buildInsertRow(quad: rdfjs.Quad, id: string): InsertQuadRow {
     s: subject.value,
     s_type: subject.termType,
     p: quad.predicate.value,
-    o: object.termType === "Quad" ? encodeTripleTerm(object) : object.value,
+    // fromRdfjsTerm writes a triple term as its JSON text, the rest as value.
+    o: fromRdfjsTerm(object).value,
     o_type: object.termType,
     o_datatype:
       object.termType === "Literal"
