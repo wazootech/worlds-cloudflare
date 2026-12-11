@@ -79,7 +79,7 @@
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "esbuild": "0.28.2",
     "miniflare": "^4.20260730.0",
     "oxlint": "1.94.0",
