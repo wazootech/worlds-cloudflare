@@ -1,4 +1,5 @@
 import type {
+  CommitResult,
   Patch,
   TransactionContext,
 } from "@wazootech/worlds-sdk/quad-store";
@@ -15,6 +16,7 @@ import { planD1Provenance } from "@/cloudflare/provenance/plan-d1-provenance.ts"
 import { withProvenance } from "@/cloudflare/provenance/with-provenance.ts";
 import { SharedWork } from "@/cloudflare/inference/shared-work.ts";
 import { checkD1Patch } from "@/cloudflare/shacl/check-d1-patch.ts";
+import type { ShaclViolation } from "@wazootech/worlds-sdk/shacl";
 import { isFullRebuild } from "@/cloudflare/search-index/project-search-chunks-options.ts";
 import { createD1CommitDialect } from "./d1-commit-dialect.ts";
 import { createD1CommitDriver } from "./d1-commit-driver.ts";
@@ -35,24 +37,26 @@ import { readWorldVersion } from "./world-version.ts";
  * `"incremental"`); `"deferred"` stays available as an option.
  *
  * Inference and SHACL checks read the world before the batch. When another write
- * gets in between, the batch fails and the commit is planned again.
+ * gets in between, the batch fails and the commit is planned again. It returns
+ * the SHACL warnings of the attempt that was written.
  */
 export async function commitD1Patch(
   patch: Patch,
   context: TransactionContext | undefined,
   options: D1QuadStoreOptions,
-): Promise<void> {
+): Promise<CommitResult> {
   const projection = options.searchIndexProjector?.projection;
   const embeddingService =
     projection?.embeddingService &&
     rememberEmbeddings(projection.embeddingService);
   const shared = new SharedWork();
-  await retryOnConflict(() =>
+  const warnings = await retryOnConflict(() =>
     tryCommit(patch, context, options, {
       projection: projection && { ...projection, embeddingService },
       shared,
     }),
   );
+  return warnings.length > 0 ? { warnings } : {};
 }
 
 /** tryCommit plans and writes the commit once. */
@@ -61,7 +65,7 @@ async function tryCommit(
   context: TransactionContext | undefined,
   options: D1QuadStoreOptions,
   attempts: { projection?: SqlProjectionOptions; shared: SharedWork },
-): Promise<void> {
+): Promise<ShaclViolation[]> {
   const { connection, worldId, searchIndexProjector: projector } = options;
   const sync = projector?.createVectorSync();
   const driverOptions = {
@@ -106,7 +110,7 @@ async function tryCommit(
     recorded.driver,
     recorded.dialect,
     options,
-    version === undefined ? checked : { version },
+    version === undefined ? checked.condition : { version },
   );
   await commitSqlPatch(patch, context, commit.driver, commit.dialect, {
     filter: options,
@@ -127,4 +131,5 @@ async function tryCommit(
   });
   await sync?.flush();
   sync?.logDrift(indexing.reindexAfterCommit ? "reindex" : "import");
+  return checked.warnings;
 }

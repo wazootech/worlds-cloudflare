@@ -1,5 +1,6 @@
 import type * as rdfjs from "@rdfjs/types";
 import type {
+  CommitResult,
   ExportRequest,
   ExportResponse,
   ImportRequest,
@@ -59,8 +60,8 @@ export class D1QuadStore implements QuadStoreInterface, ProvenanceQueryHandler {
    *
    * @param request The payload defining the ingestion source and overwrite mode.
    */
-  public async import(request: ImportRequest): Promise<void> {
-    await importViaTransaction(request, {
+  public async import(request: ImportRequest): Promise<CommitResult> {
+    return await importViaTransaction(request, {
       createTransaction: () => this.createTransaction(),
     });
   }

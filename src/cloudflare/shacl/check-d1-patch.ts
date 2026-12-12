@@ -18,6 +18,16 @@ import {
   readShapes,
 } from "./create-d1-shacl-source.ts";
 import { SHAPES_GRAPH } from "./shapes-graph.ts";
+import type { ShaclViolation } from "@wazootech/worlds-sdk/shacl";
+
+/** ShaclCheck is what a commit's SHACL check found, when the commit may go ahead. */
+export interface ShaclCheck {
+  /** condition is what must still be true when the commit is written. */
+  condition?: WorldCondition;
+
+  /** warnings are the commit's new results at `sh:Warning` or `sh:Info`. */
+  warnings: ShaclViolation[];
+}
 
 /**
  * checkD1Patch rejects when a commit would add violations of the world's SHACL
@@ -26,15 +36,16 @@ import { SHAPES_GRAPH } from "./shapes-graph.ts";
  * loads the validator.
  *
  * It returns what must still be true when the commit is written for the check to
- * count. A replace import relies on nothing that is stored.
+ * count, and the warnings the commit adds. A replace import relies on nothing
+ * that is stored.
  */
 export async function checkD1Patch(
   patch: Patch,
   context: TransactionContext | undefined,
   options: D1QuadStoreOptions,
   derived?: D1DerivedChanges,
-): Promise<WorldCondition | undefined> {
-  if (options.shacl?.enabled === false) return undefined;
+): Promise<ShaclCheck> {
+  if (options.shacl?.enabled === false) return { warnings: [] };
   const matches = filterQuads(options);
   const insertions = patch.insertions.filter(matches);
   const deletions = patch.deletions.filter(matches);
@@ -55,7 +66,7 @@ export async function checkD1Patch(
     ? { shapes: [] }
     : await readShapes(sourceOptions);
   if (shapes.length === 0 && !addsShapes) {
-    return replacing ? undefined : "no shapes";
+    return { condition: replacing ? undefined : "no shapes", warnings: [] };
   }
 
   const { InvalidShapesError, validateWrite } =
@@ -65,7 +76,7 @@ export async function checkD1Patch(
       `A world can have at most ${MAX_SHAPE_QUADS} quads of shapes.`,
     ]);
   }
-  await validateWrite({
+  const { warnings } = await validateWrite({
     patch: {
       // What is inferred from the shapes themselves isn't a shape.
       insertions: [
@@ -81,7 +92,10 @@ export async function checkD1Patch(
     source: { ...source, shapes: () => Promise.resolve(shapes) },
     maxCheckedFacts: options.shacl?.maxCheckedFacts,
   });
-  return version === undefined ? undefined : { version };
+  return {
+    condition: version === undefined ? undefined : { version },
+    warnings,
+  };
 }
 
 function isShape(quad: rdfjs.Quad): boolean {

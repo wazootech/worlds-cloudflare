@@ -4,6 +4,7 @@ import type {
   SparqlResponse,
 } from "@wazootech/worlds-sdk/sparql-engine";
 import { WazooSparqlEngine } from "@wazootech/sparql-engine";
+import { sparqlTransaction } from "@wazootech/worlds-sdk/quad-store";
 import { createPatternCompiler } from "@/cloudflare/patterns/mod.ts";
 import type { D1QuadStore } from "@/cloudflare/quad-store/mod.ts";
 import type { D1RdfjsStore } from "@/cloudflare/rdfjs-store/mod.ts";
@@ -41,8 +42,11 @@ export class ProvenanceSparqlEngine implements SparqlEngineInterface {
     return new WazooSparqlEngine({
       store,
       compilePattern: this.compilePattern,
+      // sparqlTransaction makes an update return its commit's SHACL warnings.
       createTransaction: () =>
-        quadStore.createTransaction(provenance && { provenance }),
+        sparqlTransaction(
+          quadStore.createTransaction(provenance && { provenance }),
+        ),
     });
   }
 }

@@ -66,7 +66,13 @@ test("provenance: matches the SDK's in-memory store over a chain of replacements
     const query = { subject: iri("car") };
     const actual = await sdk.provenance(query);
     const expected = await memory.provenanceQuery(query);
-    assert.deepEqual(timeless(actual.results), timeless(expected.results));
+    // D1 doesn't record commit IDs yet (#159), so the in-memory store's
+    // commitId, in records and history alike, is the one field left out.
+    const withoutCommitIds = JSON.parse(
+      JSON.stringify(expected.results),
+      (key, value: unknown) => (key === "commitId" ? undefined : value),
+    ) as ProvenanceQueryResult[];
+    assert.deepEqual(timeless(actual.results), timeless(withoutCommitIds));
   }));
 
 test("provenance: SPARQL UPDATE is recorded, without a writer", () =>
