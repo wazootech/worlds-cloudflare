@@ -97,7 +97,7 @@ async function createContext(wireVectors = true) {
 }
 
 /** captureErrors records console.error output for the duration of fn. */
-async function captureErrors(fn: () => Promise<void>): Promise<string> {
+async function captureErrors(fn: () => Promise<unknown>): Promise<string> {
   const original = console.error;
   const lines: string[] = [];
   console.error = (...args: unknown[]) =>

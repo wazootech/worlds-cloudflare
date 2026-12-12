@@ -28,9 +28,9 @@ export class ConcurrentWriteError extends Error {
  * they collide again. So a wait is at most twice as long as the attempt before it
  * took, and that factor doubles each time.
  */
-export async function retryOnConflict(
-  attempt: () => Promise<void>,
-): Promise<void> {
+export async function retryOnConflict<T>(
+  attempt: () => Promise<T>,
+): Promise<T> {
   for (let tried = 1; ; tried++) {
     const start = performance.now();
     try {
